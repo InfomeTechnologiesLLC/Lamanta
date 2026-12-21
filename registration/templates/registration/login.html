@@ -1,0 +1,20 @@
+{% extends "registration/base.html" %}{% load static %}
+{% block title %}Staff sign in | Lamatna 2.0{% endblock %}
+{% block theme %}#0b0d0d{% endblock %}
+{% block body %}
+<main class="signin">
+  <form method="post">
+    {% csrf_token %}
+    <svg class="side-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg>
+    <h1>Staff sign in</h1>
+    {% if locked %}<p class="alert-line" role="alert">Too many attempts. Wait 10 minutes, then try again.</p>
+    {% elif form.errors %}<p class="alert-line" role="alert">That username and password don’t match. Check both and try again.</p>{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="field"><span>Username</span><input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus value="{{ form.username.value|default:'' }}"></label>
+    <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn">Sign in</button>
+  </form>
+  <svg id="sideArt" viewBox="0 0 844 844" aria-hidden="true"></svg>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'lamatna/login.js' %}"></script>{% endblock %}

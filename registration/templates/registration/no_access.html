@@ -1,0 +1,10 @@
+{% extends "registration/base.html" %}
+{% block title %}No access yet | Lamatna 2.0{% endblock %}
+{% block body %}
+<main class="signin"><form method="post" action="{% url 'logout' %}">{% csrf_token %}
+  <svg class="side-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg>
+  <h1>No access yet</h1>
+  <p>Your account isn’t in a staff group. Ask an administrator to add {{ user.username }} to Portal staff or Check-in staff.</p>
+  <button class="btn mt-3">Sign out</button>
+</form></main>
+{% endblock %}

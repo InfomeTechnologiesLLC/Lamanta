@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Lamatna 2.0 prototype</title>
+<style>/*FONTS*/
+/*CSS*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 776 218"><path d="%LOGO%"/></symbol>
+  <symbol id="i-check" viewBox="0 0 48 48"><path d="M10 25l10 10 19-22" fill="none" stroke="currentColor" stroke-width="6"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 48 48"><path d="M12 12l24 24M36 12L12 36" fill="none" stroke="currentColor" stroke-width="6"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 13v12l8 5" fill="none" stroke="currentColor" stroke-width="5"/></symbol>
+</svg>
+
+<nav class="proto" aria-label="Prototype screens">
+  <span>Prototype, sample data</span>
+  <div><a href="#register">Registration</a><a href="#portal">Staff portal</a><a href="#scan">TC15 scanner</a></div>
+</nav>
+
+<!-- ============ REGISTRATION ============ -->
+<section id="register" class="view" dir="ltr" lang="en">
+  <svg id="stage" aria-hidden="true"></svg>
+  <header class="r-head">
+    <svg class="r-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg>
+  </header>
+  <form id="form" novalidate>
+    <div class="step hero" data-step="hero">
+      <h1><svg class="big-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg></h1>
+      <div class="hero-side">
+        <p class="hero-title" data-t="title"></p>
+        <p class="hero-when"><b data-t="date"></b><br><span data-t="time"></span><br><span data-t="venue"></span></p>
+        <button type="button" class="btn" data-next data-t="start"></button>
+      </div>
+    </div>
+
+    <div class="step" data-step="details">
+      <h2 tabindex="-1" data-t="q_details"></h2>
+      <label class="field"><span data-t="name"></span><input name="name" autocomplete="name" maxlength="120"><em class="err" role="alert"></em></label>
+      <label class="field"><span data-t="email"></span><input name="email" type="email" autocomplete="email" dir="ltr" maxlength="200"><em class="err" role="alert"></em></label>
+    </div>
+
+    <div class="step" data-step="entity">
+      <h2 tabindex="-1" data-t="q_entity"></h2>
+      <div class="opts two" role="radiogroup" id="entityOpts"></div><em class="err" role="alert"></em>
+    </div>
+
+    <div class="step" data-step="car">
+      <h2 tabindex="-1" data-t="q_car"></h2>
+      <div class="opts two yn" role="radiogroup" data-yn="car"></div><em class="err" role="alert"></em>
+    </div>
+
+    <div class="step" data-step="bus">
+      <h2 tabindex="-1" data-t="q_bus"></h2>
+      <p class="note" data-t="bus_note"></p>
+      <div class="opts two yn" role="radiogroup" data-yn="bus"></div><em class="err" role="alert"></em>
+    </div>
+
+    <div class="step wide" data-step="zone">
+      <div class="zone-form">
+        <h2 tabindex="-1" data-t="q_zone"></h2>
+        <p class="note" data-t="zone_note"></p>
+        <div class="opts zones" role="radiogroup" id="zoneOpts"></div><em class="err" role="alert"></em>
+      </div>
+      <svg id="regMap" class="arena" viewBox="138 90 931 806" aria-hidden="true"></svg>
+    </div>
+
+    <div class="step" data-step="done">
+      <svg class="band" id="band" viewBox="0 0 420 150" aria-hidden="true"></svg>
+      <h2 tabindex="-1" data-t="done"></h2>
+      <p class="note big" data-t="done_note"></p>
+      <p class="done-mail" id="doneMail" dir="ltr"></p>
+      <div class="row"><button type="button" class="btn" id="openMail" data-t="see_mail"></button>
+      <button type="button" class="btn ghost" id="again" data-t="again"></button></div>
+    </div>
+
+    <div class="foot">
+      <button type="button" class="btn ghost" id="back" data-t="back"></button>
+      <button type="submit" class="btn" id="next" data-t="next"></button>
+      <div class="prog" role="progressbar" aria-valuemin="0"><i></i></div>
+    </div>
+  </form>
+</section>
+
+<!-- ============ PORTAL ============ -->
+<section id="portal" class="view" hidden>
+  <aside class="side">
+    <svg class="side-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="overview">Overview</button>
+      <button role="tab" data-tab="people">Attendees</button>
+      <button role="tab" data-tab="reminders">Reminders</button>
+      <button role="tab" data-tab="live">Event day</button>
+    </div>
+    <svg id="sideArt" viewBox="0 0 844 844" aria-hidden="true"></svg>
+  </aside>
+  <div class="work">
+    <div class="tab" data-panel="overview">
+      <div class="top"><div><h2>Registrations</h2><p class="sub">Sample figures, as of 26 January 2027. <button class="linklike" id="reset">Reset sample data</button></p></div>
+        <div class="row"><a class="btn small" href="#report">Daily report</a><button class="btn small ghost" data-export="people">Download attendees</button><button class="btn small ghost" data-export="opens">Download email opens</button></div></div>
+      <div class="figures">
+        <div class="lead"><b data-n="total"></b><span>registered</span></div>
+        <dl id="facts"></dl>
+      </div>
+      <div class="cols">
+        <section><h3>How each entity is travelling</h3><div class="legend"><span><i class="k car"></i>Own car</span><span><i class="k bus"></i>Bus</span><span><i class="k none"></i>Neither</span></div>
+          <table id="entities"></table></section>
+        <section><h3>Seats taken by zone</h3><svg id="ovMap" class="arena" viewBox="138 90 931 806" role="img" aria-label="Arena map showing seats taken in each zone"></svg><div id="ovZones" class="zonelist"></div></section>
+      </div>
+      <section><h3>New registrations per day</h3><div id="days" class="days"></div></section>
+    </div>
+
+    <div class="tab" data-panel="people">
+      <div class="top"><div><h2>Attendees</h2><p class="sub" id="found" role="status"></p></div>
+        <div class="row"><button class="btn small" id="addPerson">Add person</button><button class="btn small ghost" data-export="filtered">Download these results</button></div></div>
+      <div class="searchrow">
+        <label class="vh" for="q">Search</label><input id="q" type="search" placeholder="Search name, email or registration number">
+        <button class="btn small ghost" id="fToggle" aria-expanded="true" aria-controls="fPanel">Hide filters</button>
+      </div>
+      <div class="views" id="views" role="group" aria-label="Quick views"></div>
+      <div id="fPanel" class="fpanel"></div>
+      <div id="active" class="active"></div>
+      <div class="scroll"><table id="people"></table></div>
+      <button class="btn small ghost" id="more">Show more</button>
+      <div id="bulk" class="bulk" role="region" aria-label="Actions for selected people" hidden>
+        <p><b id="selN"></b> <button class="nm" id="selAll"></button></p>
+        <div class="acts"><button class="btn small" data-bulk="remind">Send reminder</button><button class="btn small ghost" data-bulk="resend">Send confirmation again</button>
+          <button class="btn small ghost" data-bulk="zone">Change zone</button><button class="btn small ghost" data-bulk="clear">Clear</button></div>
+      </div>
+    </div>
+
+    <div class="tab" data-panel="reminders">
+      <div class="top"><div><h2>Reminders</h2><p class="sub">New registrations always get their confirmation first. This sample sends faster than the real system.</p></div>
+        <button class="btn small" id="newReminder">New reminder</button></div>
+      <div id="reminders"></div>
+    </div>
+
+    <div class="tab" data-panel="live">
+      <div class="top"><div><h2>Event day</h2><p class="sub">Arrivals update as each desk scans</p></div>
+        <button class="btn small" id="sim">Simulate arrivals</button></div>
+      <div class="live">
+        <div><div class="lead"><b id="inN">0</b><span id="inOf"></span></div>
+          <svg id="liveMap" class="arena" viewBox="138 90 931 806" role="img" aria-label="Arena map filling as guests arrive"></svg></div>
+        <div><h3>Checked in by zone</h3><div id="liveZones" class="zonelist"></div>
+          <h3>Latest arrivals</h3><ol id="feed"></ol></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DAILY REPORT ============ -->
+<section id="report" class="view rpt" hidden>
+  <nav class="rpt-bar">
+    <a href="#portal">Back to portal</a>
+    <div class="acts"><button class="btn small" id="print">Print or save as PDF</button><button class="btn small ghost" id="openRepMail" aria-expanded="false" aria-controls="repMail">Email this report</button></div>
+  </nav>
+  <form id="repMail" class="rpt-mail" hidden novalidate>
+    <label class="line">Send to<textarea name="emails" rows="2" placeholder="name@dmt.gov.ae, one or more"></textarea></label>
+    <label class="tickline"><input type="checkbox" name="daily"><span>Also send it automatically every day until the event</span></label>
+    <label class="line">At<select name="hour" class="pick-zone"></select></label>
+    <p class="err" role="alert"></p>
+    <div class="acts"><button type="button" class="btn small" id="repNow">Send now</button><button class="btn small ghost">Save daily email</button></div>
+  </form>
+
+  <article class="sheet">
+    <header>
+      <svg class="sheet-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg>
+      <div><h1><span lang="ar" dir="rtl">التقرير اليومي للتسجيل</span>Daily Summary Report</h1>
+        <p>As of <b>26 January 2027</b>, 08:00<span lang="ar" dir="rtl">26 يناير 2027</span></p></div>
+    </header>
+    <dl class="tiles" id="tiles"></dl>
+    <div class="sheet-cols">
+      <figure>
+        <svg viewBox="0 0 42 42" role="img" aria-label="How people are travelling">
+          <defs><pattern id="hatch" width="1.4" height="1.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.4" height="1.4" fill="#e3eaeb"/><rect width=".5" height="1.4" fill="#8b999c"/></pattern></defs>
+          <g id="ring"></g>
+        </svg>
+        <figcaption id="ringKey"></figcaption>
+      </figure>
+      <table>
+        <caption>Breakdown by entity<span lang="ar" dir="rtl">التوزيع حسب الجهة</span></caption>
+        <thead><tr><th>Entity</th><th>Total</th><th>Bus</th><th>Car</th><th>Neither</th></tr></thead>
+        <tbody id="repRows"></tbody>
+        <tfoot id="repTotal"></tfoot>
+      </table>
+      <table>
+        <caption>Seats by zone<span lang="ar" dir="rtl">المقاعد حسب المنطقة</span></caption>
+        <thead><tr><th>Zone</th><th>Seats</th><th>Taken</th><th>Left</th></tr></thead>
+        <tbody id="repSeats"></tbody>
+      </table>
+    </div>
+    <svg class="sheet-art" viewBox="0 0 6585 422" aria-hidden="true" id="repArt"></svg>
+  </article>
+</section>
+
+<!-- ============ TC15 ============ -->
+<section id="scan" class="view" hidden>
+  <div class="device"><div class="screen" id="screen">
+    <header><svg role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg><span>Desk 1<br><b id="scanCount"></b></span></header>
+    <div class="ready">
+      <svg id="reticle" viewBox="0 0 300 300" aria-hidden="true">
+        <g class="c c1"><path d="M0 0H110L0 110Z" fill="#A63439"/></g><g class="c c2"><path d="M300 0V110A110 110 0 0 1 190 0Z" fill="#00AEA5"/></g>
+        <g class="c c3"><path d="M0 300V190L110 300Z" fill="#9DBDC2"/></g><g class="c c4"><path d="M190 190h110v110H190Z" fill="#fff"/></g>
+        <rect class="beam" x="40" y="148" width="220" height="4" fill="#00E0C0"/>
+      </svg>
+      <h2>Ready to scan</h2><p>Hold a side button and point at the guest’s QR code</p>
+    </div>
+    <form id="manual"><label for="code">Or type the registration number</label><div><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LM…"><button class="btn">Check</button></div></form>
+    <div id="last"></div>
+    <div id="result" role="status" aria-live="assertive"></div>
+    <input id="wedge" inputmode="none" autocomplete="off" aria-label="Scanner input" tabindex="-1">
+  </div></div>
+  <div class="demo">
+    <h2>Zebra TC15 check-in</h2>
+    <p>This is the screen staff will hold. On a real TC15, the side scan button does the same as these buttons.</p>
+    <div class="demo-btns">
+      <button class="btn" data-demo="ok">Scan a guest</button><button class="btn ghost" data-demo="vip">Scan a VIP</button>
+      <button class="btn ghost" data-demo="again">Scan the same code again</button><button class="btn ghost" data-demo="bad">Scan an unknown code</button>
+    </div>
+    <div class="test-qr"><div id="testQr"></div><p>Test code for a real TC15. Open this prototype on the device, choose TC15 scanner, then scan this from your computer screen.<br><b id="testId"></b></p></div>
+  </div>
+</section>
+
+<dialog id="mail"><div class="mail"><button class="x" data-close aria-label="Close"><svg><use href="#i-cross"/></svg></button><div id="mailBody"></div></div></dialog>
+<dialog id="person"><button class="x" data-close aria-label="Close"><svg><use href="#i-cross"/></svg></button><div id="personBody"></div></dialog>
+<dialog id="dialog" aria-labelledby="dialogTitle"><form novalidate>
+  <button type="button" class="x" data-close aria-label="Close"><svg><use href="#i-cross"/></svg></button><h2 id="dialogTitle"></h2>
+  <div id="dialogBody"></div>
+  <footer><p class="err" id="dialogErr" role="alert"></p><button type="button" class="btn small ghost" data-close>Cancel</button><button class="btn small" id="dialogGo"></button></footer>
+</form></dialog>
+<div id="toast" role="status"></div><div id="tip" aria-hidden="true"></div>
+<script>/*QR*/</script>
+<script>/*JS*/</script>
+</body></html>

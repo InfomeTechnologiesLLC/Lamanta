@@ -1,0 +1,27 @@
+{% extends "registration/base.html" %}{% load static %}
+{% block title %}Check-in | Lamatna 2.0{% endblock %}
+{% block theme %}#0b0d0d{% endblock %}
+{% block body %}
+<main id="scan" class="full"><div class="screen" id="screen">
+  <header><svg role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg><button type="button" id="deskName"></button></header>
+  <div class="ready">
+    <svg id="reticle" viewBox="0 0 300 300" aria-hidden="true">
+      <g class="c c1"><path d="M0 0H110L0 110Z" fill="#A63439"/></g><g class="c c2"><path d="M300 0V110A110 110 0 0 1 190 0Z" fill="#00AEA5"/></g>
+      <g class="c c3"><path d="M0 300V190L110 300Z" fill="#9DBDC2"/></g><g class="c c4"><path d="M190 190h110v110H190Z" fill="#fff"/></g>
+      <rect class="beam" x="40" y="148" width="220" height="4" fill="#00E0C0"/>
+    </svg>
+    <h2 id="state">Ready to scan</h2><p>Hold a side button and point at the guest’s QR code</p>
+  </div>
+  <form id="manual"><label for="code">Or type the registration number</label><div><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LM…"><button class="btn">Check</button></div></form>
+  <div id="last"></div>
+  <div id="result" role="status" aria-live="assertive"></div>
+  <input id="wedge" inputmode="none" autocomplete="off" aria-label="Scanner input" tabindex="-1">
+  <form id="desk" hidden>
+    <h2>Which desk is this?</h2>
+    <label class="field"><span>Desk name</span><input id="deskInput" maxlength="40" autocomplete="off" placeholder="Desk 1" required></label>
+    <button class="btn">Start check-in</button>
+  </form>
+</div></main>
+<form method="post" action="{% url 'logout' %}" id="signout" hidden>{% csrf_token %}</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'lamatna/scan.js' %}"></script>{% endblock %}

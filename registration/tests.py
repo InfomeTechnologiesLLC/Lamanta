@@ -1,0 +1,267 @@
+import io
+import json
+import smtplib
+from datetime import timedelta
+from unittest import mock
+
+from django.contrib.auth.hashers import make_password
+from django.contrib.auth.models import Group, User
+from django.core import mail
+from django.core.management import call_command
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+from openpyxl import load_workbook
+
+from . import mailer
+from .models import Event, Registration, Zone
+
+GUEST = {"name": "Sara Test", "email": "Sara@Example.com", "entity": "DMT", "car": "yes", "zone": "purple"}
+PASSWORD = make_password("x")  # hashing is slow on purpose, so do it once
+
+
+class Base(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("setup_roles")
+        Event.objects.update(registration_open=True)
+        cls.staff = User.objects.create(username="portal", password=PASSWORD)
+        cls.staff.groups.add(Group.objects.get(name="Portal staff"))
+        cls.desk = User.objects.create(username="desk", password=PASSWORD)
+        cls.desk.groups.add(Group.objects.get(name="Check-in staff"))
+
+    def post(self, url, data):
+        return self.client.post(url, json.dumps(data), content_type="application/json")
+
+    def register(self, **changes):
+        return self.post(reverse("register_api"), {**GUEST, **changes})
+
+    def errors(self, **changes):
+        r = self.register(**changes)
+        self.assertEqual(r.status_code, 422)
+        return r.json()["errors"]
+
+    def person(self, **changes):
+        fields = {"full_name": "Sara Test", "email": "sara@example.com", "entity": "DMT", "own_car": True, "zone": Zone.objects.get(code="purple")}
+        return Registration.objects.create(**{**fields, **changes})
+
+
+class SignupTests(Base):
+    def test_registers_and_queues_email(self):
+        self.assertEqual(self.register().status_code, 200)
+        reg = Registration.objects.get()
+        self.assertEqual((reg.email, reg.zone.code, reg.email_status, reg.needs_bus), ("sara@example.com", "purple", "pending", None))
+        self.assertRegex(reg.reg_id, r"^LM[A-HJ-NP-Z2-9]{7}$")
+
+    def test_bus_question_only_for_aam_and_drm_without_a_car(self):
+        for entity in ("AAM", "DRM"):
+            self.assertEqual(self.errors(entity=entity, car="no"), {"bus": "e_pick"})
+        self.register(entity="DRM", car="no", bus="yes")
+        self.assertTrue(Registration.objects.get().needs_bus)
+        self.register(email="b@example.com", entity="ADM", car="no", bus="yes")
+        self.assertIsNone(Registration.objects.get(email="b@example.com").needs_bus)
+        self.register(email="c@example.com", entity="AAM", car="yes", bus="yes")
+        self.assertIsNone(Registration.objects.get(email="c@example.com").needs_bus)
+
+    def test_rejects_bad_answers(self):
+        self.assertEqual(self.errors(name="", email="nope", entity="X", car=""), {"name": "e_name", "email": "e_email", "entity": "e_pick", "car": "e_pick"})
+        self.assertEqual(self.errors(name="Win at http://bad.example"), {"name": "e_name"})
+        self.assertEqual(self.errors(zone="nowhere"), {"zone": "e_pick"})
+        self.assertEqual(self.post(reverse("register_api"), [1]).status_code, 422)
+
+    def test_page_shows_seats_left_and_no_vip(self):
+        Zone.objects.filter(code="blue").update(capacity=1)
+        self.person(zone=Zone.objects.get(code="blue"))
+        zones = {z["id"]: z["left"] for z in self.client.get("/").context["cfg"]["zones"]}
+        self.assertEqual(zones, {"blue": 0, "green": 1000, "purple": 1000, "red": 1000})
+        self.assertEqual(self.client.get("/api/seats/").json(), zones)
+
+    def test_vip_cannot_be_chosen_by_the_public(self):
+        self.assertEqual(self.errors(zone="vip"), {"zone": "e_pick"})
+
+    def test_full_zone(self):
+        Zone.objects.filter(code="purple").update(capacity=1)
+        self.register()
+        self.assertEqual(self.errors(email="b@example.com"), {"zone": "e_full"})
+        self.assertContains(self.client.get("/"), '"left": 0')
+
+    def test_closed_and_domain_rules(self):
+        Event.objects.update(allowed_domains="dmt.gov.ae\n@adm.gov.ae")
+        self.assertEqual(self.errors(), {"email": "e_domain"})
+        self.assertEqual(self.register(email="a@ADM.gov.ae").status_code, 200)
+        Event.objects.update(registration_open=False)
+        self.assertEqual(self.errors(email="b@adm.gov.ae"), {"form": "e_closed"})
+
+    def test_duplicate_resends_only_after_a_wait(self):
+        reg = self.person(email_status="sent", email_sent_at=timezone.now())
+        self.assertEqual(self.errors(), {"email": "e_dup"})
+        reg.refresh_from_db()
+        self.assertEqual(reg.email_status, "sent")
+        Registration.objects.update(email_sent_at=timezone.now() - timedelta(hours=1))
+        self.errors()
+        reg.refresh_from_db()
+        self.assertEqual((reg.email_status, Registration.objects.count()), ("pending", 1))
+
+    def test_bots_filling_the_hidden_field_are_ignored(self):
+        self.assertEqual(self.register(website="spam").status_code, 200)
+        self.assertFalse(Registration.objects.exists())
+
+
+class EmailTests(Base):
+    def test_sends_qr_and_tracks_first_open(self):
+        reg = self.person()
+        self.assertEqual(mailer.send_due(), 1)
+        self.assertEqual(mailer.send_due(), 0)
+        msg = mail.outbox[0]
+        html = msg.alternatives[0][0]
+        self.assertEqual((msg.to, msg.subject), (["sara@example.com"], "Registration Confirmed - Lamatna"))
+        for text in (reg.reg_id, "Dear Sara", "28 January", "8:00 AM", "28 يناير", "cid:qr", str(reg.token)):
+            self.assertIn(text, html)
+        self.assertEqual({a["Content-ID"] for a in msg.attachments}, {"<qr>", "<logo>", "<shapes>"})
+        url = reverse("opened", args=[reg.token])
+        self.assertEqual(self.client.get(url)["Content-Type"], "image/gif")
+        first = Registration.objects.get().email_opened_at
+        self.client.get(url)
+        self.assertIsNotNone(first)
+        self.assertEqual(Registration.objects.get().email_opened_at, first)
+
+    def test_name_is_escaped(self):
+        self.person(full_name='"Bob&"Co Test')
+        mailer.send_due()
+        self.assertIn("&quot;Bob&amp;&quot;Co", mail.outbox[0].alternatives[0][0])
+
+    def test_failures_retry_then_give_up(self):
+        reg = self.person()
+        with mock.patch.object(mailer.EmailMultiAlternatives, "send", side_effect=smtplib.SMTPDataError(550, b"no")):
+            for _ in range(6):
+                Registration.objects.update(email_next_at=timezone.now())
+                mailer.send_due()
+            reg.refresh_from_db()
+            self.assertEqual((reg.email_status, reg.email_attempts), ("failed", 6))
+            self.assertEqual(mailer.send_due(), 0)
+
+    def test_unreachable_server_costs_no_attempts(self):
+        self.person()
+        with mock.patch.object(mailer, "get_connection") as conn:
+            conn.return_value.open.side_effect = OSError("down")
+            with self.assertRaises(OSError):
+                mailer.send_due()
+        self.assertEqual(Registration.objects.get().email_attempts, 0)
+
+
+class PortalTests(Base):
+    def setUp(self):
+        vip = Zone.objects.get(code="vip")
+        self.a = self.person(full_name="=HYPERLINK(1)", email_opened_at=timezone.now(), email_status="sent", email_sent_at=timezone.now())
+        self.b = self.person(full_name="Omar Bus", email="omar@example.com", entity="DRM", own_car=False, needs_bus=True, zone=vip)
+        self.c = self.person(full_name="Mona None", email="mona@example.com", entity="ADM", own_car=False, checked_in_at=timezone.now(),
+                             created_at=timezone.now() - timedelta(days=5))
+        self.client.force_login(self.staff)
+
+    def people(self, query=""):
+        return self.client.get(reverse("people_api") + "?" + query).json()
+
+    def names(self, query):
+        return {r["name"] for r in self.people(query)["rows"]}
+
+    def test_filters_combine(self):
+        self.assertEqual(self.names("entity=DRM&entity=ADM"), {"Omar Bus", "Mona None"})
+        self.assertEqual(self.names("entity=DRM&entity=ADM&travel=bus"), {"Omar Bus"})
+        self.assertEqual(self.names("mail=open"), {"=HYPERLINK(1)"})
+        self.assertEqual(self.names("arrival=in"), {"Mona None"})
+        self.assertEqual(self.names("q=omar+vip"), set())
+        self.assertEqual(self.names("q=" + self.b.reg_id.lower()), {"Omar Bus"})
+        self.assertEqual(self.names("from=" + str(timezone.localdate() - timedelta(days=1))), {"=HYPERLINK(1)", "Omar Bus"})
+        self.assertEqual(self.names("to=bad&limit=bad"), {"=HYPERLINK(1)", "Omar Bus", "Mona None"})
+
+    def test_counts_show_what_each_option_would_add(self):
+        d = self.people("entity=DRM")
+        self.assertEqual((d["found"], d["total"]), (1, 3))
+        self.assertEqual(d["counts"]["entity"], {"DMT": 1, "DRM": 1, "ADM": 1})
+        self.assertEqual(d["counts"]["travel"], {"bus": 1})
+
+    def test_overview_totals_add_up(self):
+        d = self.client.get(reverse("overview_api")).json()
+        self.assertEqual((d["total"], d["sent"], d["opened"], d["travel"]), (3, 1, 1, {"car": 1, "bus": 1, "none": 1}))
+        self.assertEqual(sum(n for _, n in d["days"]), 3)
+
+    def test_excel_files(self):
+        r = self.client.get(reverse("attendees_file") + "?sort=name&entity=DMT&entity=DRM")
+        rows = list(load_workbook(io.BytesIO(r.content)).active.iter_rows())
+        self.assertEqual([c.value for c in rows[0]], ["Full name", "Work email address", "Entity / Affiliate", "Own car?", "Bus service?", "Seating zone", "Registration ID"])
+        self.assertEqual((rows[1][0].value, rows[1][0].data_type), ("=HYPERLINK(1)", "s"))
+        self.assertEqual([c.value for c in rows[2]][2:6], ["DRM", "No", "Yes", "VIP / VVIP"])
+        opens = list(load_workbook(io.BytesIO(self.client.get(reverse("opens_file")).content)).active.values)
+        self.assertEqual((len(opens), opens[1][1:3]), (2, ("sara@example.com", "open")))
+
+    def test_person_actions(self):
+        url = reverse("person_api", args=[self.a.pk])
+        self.assertEqual(self.post(url, {"action": "zone", "zone": "vip"}).json()["zone"], "vip")
+        self.assertEqual(self.post(url, {"action": "zone", "zone": "x"}).status_code, 404)
+        self.post(url, {"action": "resend"})
+        self.a.refresh_from_db()
+        self.assertEqual(self.a.email_status, "pending")
+        self.assertEqual(self.post(reverse("person_api", args=[self.c.pk]), {"action": "undo_checkin"}).json()["arrived"], "")
+        self.assertEqual(self.client.get(reverse("qr_image", args=[self.a.pk]))["Content-Type"], "image/png")
+
+
+class CheckInTests(Base):
+    def setUp(self):
+        self.reg = self.person()
+        self.client.force_login(self.desk)
+
+    def scan(self, code=None, ref="r1", desk="Desk 1"):
+        return self.post(reverse("scan_api"), {"code": code or self.reg.reg_id, "ref": ref, "desk": desk}).json()
+
+    def test_first_scan_wins(self):
+        first = self.scan(self.reg.reg_id.lower() + "\n")
+        self.assertEqual((first["status"], first["zone"], first["count"]), ("ok", "purple", 1))
+        second = self.scan(ref="r2", desk="Desk 2")
+        self.assertEqual((second["status"], second["desk"], second["count"]), ("used", "Desk 1", 1))
+
+    def test_repeating_a_lost_answer_is_not_already_used(self):
+        self.scan(ref="same")
+        self.assertEqual(self.scan(ref="same")["status"], "ok")
+        self.assertEqual(self.scan(ref="")["status"], "used")
+
+    def test_unknown_code(self):
+        self.assertEqual(self.scan("LMNOPE")["status"], "unknown")
+
+
+class AccessTests(Base):
+    PORTAL = ["portal", "overview_api", "live_api", "people_api", "attendees_file", "opens_file"]
+
+    def test_strangers_see_nothing(self):
+        reg = self.person()
+        for name in self.PORTAL + ["scan", "scan_api"]:
+            self.assertIn(self.client.get(reverse(name)).status_code, (302, 401), name)
+        for name in ("person_api", "qr_image"):
+            self.assertEqual(self.client.get(reverse(name, args=[reg.pk])).status_code, 401)
+
+    def test_check_in_staff_cannot_open_the_portal(self):
+        reg = self.person()
+        self.client.force_login(self.desk)
+        for name in self.PORTAL:
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403, name)
+        self.assertEqual(self.client.get(reverse("person_api", args=[reg.pk])).status_code, 403)
+        self.assertRedirects(self.client.get(reverse("go")), reverse("scan"))
+
+    @override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "signin"}})
+    def test_sign_in_locks_after_repeated_failures(self):
+        for _ in range(8):
+            self.assertEqual(self.client.post(reverse("login"), {"username": "desk", "password": "bad"}).status_code, 200)
+        r = self.client.post(reverse("login"), {"username": "desk", "password": "x"})
+        self.assertContains(r, "Too many attempts", status_code=429)
+
+    def test_pages_render(self):
+        self.assertContains(self.client.get("/"), "register.js")
+        self.client.force_login(self.staff)
+        self.assertContains(self.client.get(reverse("portal")), "portal.js")
+        self.assertContains(self.client.get(reverse("scan")), "scan.js")
+        self.assertEqual(self.client.get("/healthz").content, b"ok")
+
+
+class GreetingTests(TestCase):
+    def test_name_starts_with_a_capital(self):
+        for typed, shown in (("sara ali", "Sara"), ("SARA ALI", "Sara"), ("McKay Lee", "McKay"), ("al-amin x", "Al-amin"), ("سارة علي", "سارة")):
+            self.assertEqual(mailer.first_name(Registration(full_name=typed)), shown)

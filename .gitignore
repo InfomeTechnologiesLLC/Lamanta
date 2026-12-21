@@ -1,0 +1,8 @@
+.env
+.venv/
+.mail/
+dev.sqlite3
+staticfiles/
+__pycache__/
+backups/
+prototype/share/

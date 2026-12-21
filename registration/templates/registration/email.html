@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% if reminder %}{{ reminder.subject }}{% else %}Registration Confirmed - Lamatna{% endif %}</title></head>
+<body style="margin:0;padding:0;background:#e6eff0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6eff0"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#0b0d0d">
+  <tr><td><img src="cid:shapes" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>
+  <tr><td style="padding:28px 28px 6px"><img src="cid:logo" width="200" alt="Lamatna 2.0" style="display:block;border:0"></td></tr>
+  <tr><td style="padding:16px 28px 0">
+    <p style="margin:0 0 14px"><b>Dear {{ first_name }},</b></p>
+    {% if reminder %}{% for part in reminder.text_en.splitlines %}{% if part.strip %}<p style="margin:0 0 14px">{{ part }}</p>
+    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 14px">We’re excited to invite you to <b>Lamatna</b>, happening on <b>{{ day_en }}</b> from <b>{{ time_en }}</b> onwards at <b>{{ event.venue_en }}</b>.</p>
+    <p style="margin:0">Your <b>QR code</b> is attached below—just have it ready to be scanned when you arrive.</p>{% endif %}
+  </td></tr>
+  <tr><td align="center" style="padding:18px 28px 0"><img src="cid:qr" width="240" height="240" alt="Your QR code. Registration number {{ reg.reg_id }}" style="display:block;border:0"></td></tr>
+  <tr><td align="center" style="padding:4px 28px 20px">Registration number<br><b style="font-size:24px;letter-spacing:1px">{{ reg.reg_id }}</b><br>{{ reg.zone.name_en }} &nbsp;<span dir="rtl" lang="ar">{{ reg.zone.name_ar }}</span></td></tr>
+  <tr><td style="padding:0 28px 24px">
+    <p style="margin:0 0 14px">We can’t wait to welcome you and share this special day together!</p>
+    <p style="margin:0">See you there,<br><b>The Lamatna Team</b></p>
+  </td></tr>
+  {% if not reminder or reminder.text_ar %}<tr><td dir="rtl" lang="ar" align="right" style="padding:22px 28px 30px;border-top:2px solid #d5dfe0;text-align:right">
+    <p style="margin:0 0 14px"><b>مرحباً {{ first_name }}،</b></p>
+    {% if reminder %}{% for part in reminder.text_ar.splitlines %}{% if part.strip %}<p style="margin:0 0 14px">{{ part }}</p>
+    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 14px">يسعدنا دعوتك إلى فعالية <b>لمّتنا</b> يوم <b>{{ day_ar }}</b> ابتداءً من الساعة <b>{{ time_ar }}</b> في <b>{{ event.venue_ar }}</b>.</p>
+    <p style="margin:0 0 14px">يرجى إبراز <b>رمز QR</b> أعلاه لمسحه عند وصولك.</p>{% endif %}
+    <p style="margin:0">نتطلع إلى الترحيب بك!<br><b>فريق لمّتنا</b></p>
+  </td></tr>{% endif %}
+</table>
+<img src="{{ pixel }}" width="1" height="1" alt="" style="display:block;border:0">
+</td></tr></table>
+</body></html>

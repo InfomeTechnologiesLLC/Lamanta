@@ -1,0 +1,12 @@
+{% load humanize %}Lamatna daily summary, as of {{ day_en }}, {{ clock }}
+
+Registered: {{ total|intcomma }}
+QR code emails sent: {{ sent|intcomma }}
+QR code emails opened: {{ opened|intcomma }} ({{ open_rate }}%)
+{% for r in ring %}{{ r.label }}: {{ r.n|intcomma }} ({{ r.share }}%)
+{% endfor %}
+{% for e in entities %}{{ e.name }}: {{ e.total|intcomma }} registered, {{ e.bus|intcomma }} bus, {{ e.car|intcomma }} car, {{ e.none|intcomma }} neither
+{% endfor %}
+{% for z in seats %}{{ z.name }}: {{ z.taken|intcomma }} seats taken{% if z.left is not None %}, {{ z.left|intcomma }} left{% endif %}
+{% endfor %}
+Full report: {{ link }}

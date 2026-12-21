@@ -1,0 +1,67 @@
+{% extends "registration/base.html" %}{% load static %}
+{% block title %}Lamatna 2.0 registration | التسجيل في فعالية لمّتنا{% endblock %}
+{% block body %}
+<main id="register" class="view">
+  <svg id="stage" aria-hidden="true"></svg>
+  <header class="r-head"><svg class="r-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg></header>
+  <form id="form" novalidate data-url="{% url 'register_api' %}" data-seats="{% url 'seats_api' %}">
+    <div class="step hero" data-step="hero">
+      <h1><svg class="big-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg></h1>
+      <div class="hero-side">
+        <p class="hero-title" data-t="title"></p>
+        <p class="hero-when"><b data-t="date"></b><span data-t="time"></span><span data-t="venue"></span></p>
+        <button type="button" class="btn" data-next data-t="start"{% if not open %} hidden{% endif %}></button>
+        {% if not open %}<p class="err" data-t="e_closed"></p>{% endif %}
+      </div>
+    </div>
+
+    <div class="step" data-step="details">
+      <h2 tabindex="-1" data-t="q_details"></h2>
+      <label class="field"><span data-t="name"></span><input name="name" autocomplete="name" maxlength="120"><em class="err" role="alert"></em></label>
+      <label class="field"><span data-t="email"></span><input name="email" type="email" autocomplete="email" maxlength="200"><em class="err" role="alert"></em></label>
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+    </div>
+
+    <div class="step" data-step="entity">
+      <h2 tabindex="-1" data-t="q_entity"></h2>
+      <div class="opts two" role="radiogroup" id="entityOpts"></div><em class="err" role="alert"></em>
+    </div>
+
+    <div class="step" data-step="car">
+      <h2 tabindex="-1" data-t="q_car"></h2>
+      <div class="opts two yn" role="radiogroup" data-yn="car"></div><em class="err" role="alert"></em>
+    </div>
+
+    <div class="step" data-step="bus">
+      <h2 tabindex="-1" data-t="q_bus"></h2>
+      <p class="note" data-t="bus_note"></p>
+      <div class="opts two yn" role="radiogroup" data-yn="bus"></div><em class="err" role="alert"></em>
+    </div>
+
+    <div class="step wide" data-step="zone">
+      <div class="zone-form">
+        <h2 tabindex="-1" data-t="q_zone"></h2>
+        <p class="note" data-t="zone_note"></p>
+        <div class="opts zones" role="radiogroup" id="zoneOpts"></div><em class="err" role="alert"></em>
+      </div>
+      <svg id="regMap" class="arena" viewBox="138 90 931 806" aria-hidden="true"></svg>
+    </div>
+
+    <div class="step" data-step="done">
+      <svg class="band" id="band" viewBox="0 0 420 150" aria-hidden="true"></svg>
+      <h2 tabindex="-1" data-t="done"></h2>
+      <p class="note big" data-t="done_note"></p>
+      <p class="done-mail" id="doneMail"></p>
+      <button type="button" class="btn ghost" id="again" data-t="again"></button>
+    </div>
+
+    <div class="foot">
+      <button type="button" class="btn ghost" id="back" data-t="back"></button>
+      <button type="submit" class="btn" id="next" data-t="next"></button>
+      <div class="prog" role="progressbar" aria-label="Progress" aria-valuemin="0"><i></i></div>
+    </div>
+  </form>
+  <noscript>Please turn on JavaScript to register. يرجى تفعيل جافا سكريبت للتسجيل.</noscript>
+</main>
+{% endblock %}
+{% block scripts %}<script src="{% static 'lamatna/register.js' %}"></script>{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "registration/base.html" %}{% load static %}
+{% block title %}Staff portal | Lamatna 2.0{% endblock %}
+{% block theme %}#0b0d0d{% endblock %}
+{% block body %}
+<div id="portal" class="view">
+  <aside class="side">
+    <svg class="side-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="overview">Overview</button>
+      <button role="tab" data-tab="people">Attendees</button>
+      <button role="tab" data-tab="reminders">Reminders</button>
+      <button role="tab" data-tab="live">Event day</button>
+    </div>
+    <div class="foot-links">
+      {% if perms.registration.check_in %}<a href="{% url 'scan' %}">Check-in scanner</a>{% endif %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Settings</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out {{ user.username }}</button></form>
+    </div>
+    <svg id="sideArt" viewBox="0 0 844 844" aria-hidden="true"></svg>
+  </aside>
+  <main class="work">
+    <p class="alert-line" id="offline" role="alert" hidden></p>
+
+    <div class="tab" data-panel="overview">
+      <div class="top"><div><h2>Registrations</h2><p class="sub" id="asOf">Loading</p></div>
+        <div class="acts"><a class="btn small" href="{% url 'report' %}">Daily report</a><a class="btn small ghost" href="{% url 'attendees_file' %}?sort=at">Download attendees</a><a class="btn small ghost" href="{% url 'opens_file' %}">Download email opens</a></div></div>
+      <p class="alert-line" id="failed" hidden></p>
+      <div class="figures">
+        <div class="lead-n"><b id="total">0</b><span>registered</span></div>
+        <dl id="facts"></dl>
+      </div>
+      <div class="cols">
+        <section><h3>How each entity is travelling</h3>
+          <div class="legend"><span><i class="k car"></i>Own car</span><span><i class="k bus"></i>Bus</span><span><i class="k none"></i>Neither</span></div>
+          <div class="scroll"><table id="entities"></table></div></section>
+        <section><h3>Seats taken by zone</h3>
+          <svg id="ovMap" class="arena" viewBox="138 90 931 806" role="img" aria-label="Arena map showing seats taken in each zone"></svg>
+          <p class="sub" id="noLimits" hidden>Zones without a seat limit are drawn in proportion to the busiest zone. Set limits in Settings, under Zones.</p>
+          <div id="ovZones" class="zonelist"></div></section>
+      </div>
+      <section><h3>New registrations per day</h3><div id="days" class="days"></div></section>
+    </div>
+
+    <div class="tab" data-panel="people">
+      <div class="top"><div><h2>Attendees</h2><p class="sub" id="found" role="status"></p></div>
+        <div class="acts"><button class="btn small" id="addPerson">Add person</button><a class="btn small ghost" id="download" href="#">Download these results</a></div></div>
+      <div class="searchrow">
+        <label class="vh" for="q">Search</label><input id="q" type="search" placeholder="Search name, email or registration number">
+        <button class="btn small ghost" id="fToggle" aria-expanded="true" aria-controls="fPanel">Hide filters</button>
+      </div>
+      <div class="views" id="views" role="group" aria-label="Quick views"></div>
+      <div id="fPanel" class="fpanel"></div>
+      <div id="applied" class="applied"></div>
+      <div class="scroll"><table id="people"></table></div>
+      <button class="btn small ghost" id="more" hidden>Show more</button>
+      <div id="bulk" class="bulk" role="region" aria-label="Actions for selected people" hidden>
+        <p><b id="selN"></b> <button class="nm" id="selAll"></button></p>
+        <div class="acts"><button class="btn small" data-bulk="remind">Send reminder</button><button class="btn small ghost" data-bulk="resend">Send confirmation again</button>
+          <button class="btn small ghost" data-bulk="zone">Change zone</button><button class="btn small ghost" data-bulk="clear">Clear</button></div>
+      </div>
+    </div>
+
+    <div class="tab" data-panel="reminders">
+      <div class="top"><div><h2>Reminders</h2><p class="sub">New registrations always get their confirmation first</p></div>
+        <button class="btn small" id="newReminder">New reminder</button></div>
+      <div id="reminders"></div>
+    </div>
+
+    <div class="tab" data-panel="live">
+      <div class="top"><div><h2>Event day</h2><p class="sub">Updates every few seconds as each desk scans</p></div></div>
+      <div class="live">
+        <div><div class="lead-n"><b id="inN">0</b><span id="inOf"></span></div>
+          <svg id="liveMap" class="arena" viewBox="138 90 931 806" role="img" aria-label="Arena map filling as guests arrive"></svg></div>
+        <div><h3>Checked in by zone</h3><div id="liveZones" class="zonelist"></div>
+          <h3>Latest arrivals</h3><ol id="feed"></ol></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div class="offcanvas offcanvas-end" id="person" tabindex="-1" aria-labelledby="personName">
+  <div class="offcanvas-header"><h2 id="personName"></h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+  <div class="offcanvas-body" id="personBody"></div>
+</div>
+<div class="modal fade" id="dialog" tabindex="-1" aria-labelledby="dialogTitle">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><form class="modal-content" novalidate>
+    <div class="modal-header"><h2 id="dialogTitle"></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body" id="dialogBody"></div>
+    <div class="modal-footer"><p class="err" id="dialogErr" role="alert"></p><button type="button" class="btn small ghost" data-bs-dismiss="modal">Cancel</button><button class="btn small" id="dialogGo"></button></div>
+  </form></div>
+</div>
+<div id="toast" role="status"></div><div id="tip" aria-hidden="true"></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'lamatna/portal.js' %}"></script>{% endblock %}

@@ -1,0 +1,26 @@
+{% autoescape off %}{% if reminder %}Dear {{ first_name }},
+
+{{ reminder.text_en }}
+
+Your registration number is {{ reg.reg_id }} ({{ reg.zone.name_en }}). If you can't see the QR code in this email, show this number when you arrive.
+
+The Lamatna Team
+
+{{ reminder.text_ar }}
+{% else %}Dear {{ first_name }},
+
+We're excited to invite you to Lamatna, happening on {{ day_en }} from {{ time_en }} onwards at {{ event.venue_en }}.
+
+Your registration number is {{ reg.reg_id }} ({{ reg.zone.name_en }}). If you can't see the QR code in this email, show this number when you arrive.
+
+See you there,
+The Lamatna Team
+
+مرحباً {{ first_name }}،
+
+يسعدنا دعوتك إلى فعالية لمّتنا يوم {{ day_ar }} ابتداءً من الساعة {{ time_ar }} في {{ event.venue_ar }}.
+
+رقم التسجيل: {{ reg.reg_id }}
+
+فريق لمّتنا
+{% endif %}{% endautoescape %}

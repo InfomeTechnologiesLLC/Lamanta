@@ -1,0 +1,29 @@
+{% load humanize %}<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lamatna daily summary</title></head>
+<body style="margin:0;padding:0;background:#e6eff0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6eff0"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#0b0d0d">
+  <tr><td style="background:#A63439;color:#ffffff;padding:22px 28px"><b style="font-size:22px">Lamatna daily summary</b><br>As of {{ day_en }}, {{ clock }}</td></tr>
+  <tr><td style="padding:22px 28px 4px"><b style="font-size:44px;line-height:1;color:#A63439">{{ total|intcomma }}</b><br>registered</td></tr>
+  <tr><td style="padding:12px 28px">
+    <table width="100%" cellpadding="7" cellspacing="0" style="border-collapse:collapse;font-size:15px">
+      <tr style="border-top:1px solid #d5dfe0"><td>QR code emails sent</td><td align="right"><b>{{ sent|intcomma }}</b></td><td width="70"></td></tr>
+      <tr style="border-top:1px solid #d5dfe0"><td>QR code emails opened</td><td align="right"><b>{{ opened|intcomma }}</b></td><td align="right">{{ open_rate }}%</td></tr>
+      {% for r in ring %}<tr style="border-top:1px solid #d5dfe0"><td>{{ r.label }}</td><td align="right"><b>{{ r.n|intcomma }}</b></td><td align="right">{{ r.share }}%</td></tr>
+      {% endfor %}</table></td></tr>
+  <tr><td style="padding:12px 28px 8px"><b style="font-size:17px">Breakdown by entity</b>
+    <table width="100%" cellpadding="7" cellspacing="0" style="border-collapse:collapse;font-size:14px;margin-top:8px">
+      <tr style="background:#0b0d0d;color:#ffffff"><th align="left">Entity</th><th align="right">Total</th><th align="right">Bus</th><th align="right">Car</th><th align="right">Neither</th></tr>
+      {% for e in entities %}<tr style="border-top:1px solid #d5dfe0"><td>{{ e.name }}</td><td align="right">{{ e.total|intcomma }}</td><td align="right">{{ e.bus|intcomma }}</td><td align="right">{{ e.car|intcomma }}</td><td align="right">{{ e.none|intcomma }}</td></tr>
+      {% endfor %}<tr style="border-top:2px solid #0b0d0d"><td><b>Total</b></td><td align="right"><b>{{ total|intcomma }}</b></td><td align="right"><b>{{ travel.bus|intcomma }}</b></td><td align="right"><b>{{ travel.car|intcomma }}</b></td><td align="right"><b>{{ travel.none|intcomma }}</b></td></tr>
+    </table></td></tr>
+  <tr><td style="padding:12px 28px 8px"><b style="font-size:17px">Seats by zone</b>
+    <table width="100%" cellpadding="7" cellspacing="0" style="border-collapse:collapse;font-size:14px;margin-top:8px">
+      <tr style="background:#0b0d0d;color:#ffffff"><th align="left">Zone</th><th align="right">Seats</th><th align="right">Taken</th><th align="right">Left</th></tr>
+      {% for z in seats %}<tr style="border-top:1px solid #d5dfe0"><td>{{ z.name }}</td><td align="right">{% if z.capacity is None %}–{% else %}{{ z.capacity|intcomma }}{% endif %}</td><td align="right">{{ z.taken|intcomma }}</td><td align="right">{% if z.left is not None %}<b>{{ z.left|intcomma }}</b>{% endif %}</td></tr>
+      {% endfor %}</table></td></tr>
+  <tr><td style="padding:14px 28px 28px"><a href="{{ link }}" style="color:#A63439">Open the full report</a> (staff sign-in needed)</td></tr>
+</table>
+</td></tr></table>
+</body></html>

@@ -1,0 +1,56 @@
+{% extends "registration/base.html" %}{% load static humanize %}
+{% block title %}Lamatna daily summary, {{ day_en }}{% endblock %}
+{% block body %}
+<main class="rpt">
+  <nav class="rpt-bar">
+    <a href="{% url 'portal' %}">Back to portal</a>
+    <div class="acts"><button class="btn small" id="print">Print or save as PDF</button><button class="btn small ghost" id="openMail" aria-expanded="false" aria-controls="mail">Email this report</button></div>
+  </nav>
+  <form id="mail" class="rpt-mail" hidden novalidate>
+    <label class="line">Send to<textarea name="emails" rows="2" placeholder="name@dmt.gov.ae, one or more"></textarea></label>
+    <label class="tickline"><input type="checkbox" name="daily"><span>Also send it automatically every day until the event</span></label>
+    <label class="line">At<select name="hour" class="pick-zone"></select></label>
+    <p class="err" role="alert"></p>
+    <div class="acts"><button type="button" class="btn small" id="sendNow">Send now</button><button class="btn small ghost">Save daily email</button></div>
+  </form>
+
+  <article class="sheet">
+    <header>
+      <svg class="sheet-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg>
+      <div><h1><span lang="ar" dir="rtl">التقرير اليومي للتسجيل</span>Daily Summary Report</h1>
+        <p>As of <b>{{ day_en }}</b>, {{ clock }}<span lang="ar" dir="rtl">{{ day_ar }}</span></p></div>
+    </header>
+    <dl class="tiles">
+      <div class="r"><dt>Total registrations<span lang="ar" dir="rtl">إجمالي التسجيلات</span></dt><dd>{{ total|intcomma }}</dd></div>
+      <div><dt>QR code emails sent<span lang="ar" dir="rtl">رسائل رمز QR المرسلة</span></dt><dd>{{ sent|intcomma }}</dd></div>
+      <div><dt>QR code emails opened<span lang="ar" dir="rtl">رسائل رمز QR المفتوحة</span></dt><dd>{{ opened|intcomma }} <small>{{ open_rate }}%</small></dd></div>
+      <div><dt>People using buses<span lang="ar" dir="rtl">مستخدمو الحافلات</span></dt><dd>{{ travel.bus|intcomma }}</dd></div>
+      <div><dt>People using cars<span lang="ar" dir="rtl">مستخدمو السيارات</span></dt><dd>{{ travel.car|intcomma }}</dd></div>
+    </dl>
+    <div class="sheet-cols">
+      <figure>
+        <svg viewBox="0 0 42 42" role="img" aria-label="How people are travelling">
+          <defs><pattern id="hatch" width="1.4" height="1.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.4" height="1.4" fill="#e3eaeb"/><rect width=".5" height="1.4" fill="#8b999c"/></pattern></defs>
+          {% for r in ring %}{% if r.n %}<circle cx="21" cy="21" r="15.915" fill="none" stroke="{% if r.key == 'car' %}#A63439{% elif r.key == 'bus' %}#00A09B{% else %}url(#hatch){% endif %}" stroke-width="6.5" pathLength="100" stroke-dasharray="{{ r.size }} 100" stroke-dashoffset="{{ r.offset }}" transform="rotate(-90 21 21)"/>{% endif %}{% endfor %}
+          <text x="21" y="21.6">{{ total|intcomma }}</text><text x="21" y="25.4" class="s">registered</text>
+        </svg>
+        <figcaption>{% for r in ring %}<p><i class="k {{ r.key }}"></i>{{ r.label }}<b>{{ r.n|intcomma }}</b><span>{{ r.share }}%</span></p>{% endfor %}</figcaption>
+      </figure>
+      <table>
+        <caption>Breakdown by entity<span lang="ar" dir="rtl">التوزيع حسب الجهة</span></caption>
+        <thead><tr><th>Entity</th><th>Total</th><th>Bus</th><th>Car</th><th>Neither</th></tr></thead>
+        <tbody>{% for e in entities %}<tr><td>{{ e.name }}</td><td>{{ e.total|intcomma }}</td><td>{{ e.bus|intcomma }}</td><td>{{ e.car|intcomma }}</td><td>{{ e.none|intcomma }}</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><td>Total</td><td>{{ total|intcomma }}</td><td>{{ travel.bus|intcomma }}</td><td>{{ travel.car|intcomma }}</td><td>{{ travel.none|intcomma }}</td></tr></tfoot>
+      </table>
+      <table>
+        <caption>Seats by zone<span lang="ar" dir="rtl">المقاعد حسب المنطقة</span></caption>
+        <thead><tr><th>Zone</th><th>Seats</th><th>Taken</th><th>Left</th></tr></thead>
+        <tbody>{% for z in seats %}<tr><td><i class="dot-z" style="--z:{{ z.color }}"></i>{{ z.name }}</td><td>{% if z.capacity is None %}–{% else %}{{ z.capacity|intcomma }}{% endif %}</td><td>{{ z.taken|intcomma }}</td><td>{% if z.left is not None %}{{ z.left|intcomma }}{% endif %}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <svg class="sheet-art" viewBox="0 0 6585 422" aria-hidden="true" id="art"></svg>
+  </article>
+</main>
+<div id="toast" role="status"></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'lamatna/report.js' %}"></script>{% endblock %}

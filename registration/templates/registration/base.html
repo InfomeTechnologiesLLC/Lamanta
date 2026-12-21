@@ -1,0 +1,21 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="{% block theme %}#ffffff{% endblock %}">
+<title>{% block title %}Lamatna 2.0{% endblock %}</title>
+<link rel="icon" href="{% static 'lamatna/icon.svg' %}">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'lamatna/style.css' %}">
+</head>
+<body>
+{% include "registration/_symbols.html" %}
+{% block body %}{% endblock %}
+{% if cfg %}{{ cfg|json_script:"cfg" }}{% else %}<script id="cfg" type="application/json">{}</script>{% endif %}
+<script src="{% static 'vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'lamatna/shared.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
