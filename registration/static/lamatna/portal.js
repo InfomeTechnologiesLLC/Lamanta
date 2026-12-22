@@ -265,14 +265,59 @@ async function live() {
   feed.innerHTML = d.latest.map(p => `<li style="--z:${Z[p.zone].hex}"><i class="dot"></i>${esc(p.name)}<span>${esc(p.desk || p.entity)}, ${p.time}</span></li>`).join('') || '<li class="empty">No one has arrived yet. Guests appear here as desks scan them.</li>';
 }
 
+/* ---------- settings ---------- */
+let saved;
+async function settings() { const d = await get('settings/'); if (d) drawSettings(d); }
+function drawSettings(d) {
+  saved = d;
+  $('#setOpen').className = 'set-open' + (d.open ? ' on' : '');
+  $('#setOpen').innerHTML = `<div><h3>${d.open ? 'Registration is open' : 'Registration is closed'}</h3><p>${d.open ? 'Guests can register on the registration page.' : 'Guests see the event details but can’t register yet.'}</p></div>
+    <button class="btn small${d.open ? ' ghost' : ''}" id="flip">${d.open ? 'Close registration' : 'Open registration'}</button>`;
+  $('#flip').onclick = () => dialog(d.open ? 'Close registration?' : 'Open registration?',
+    d.open ? '<p>New guests won’t be able to register until you open it again. People already registered keep their QR codes.</p>'
+      : `<p>Anyone with the link can register from now on.</p><p>${d.domains ? `Only emails ending in ${d.domains.split('\n').map(x => `<b>@${esc(x)}</b>`).join(', ')} are accepted.` : '<b>Any email address is accepted</b>, because no email domains are set.'}</p>`,
+    d.open ? 'Close registration' : 'Open registration', async () => {
+      const r = await post('settings/', { action: 'open', open: !d.open }); if (!r.ok) return why(r);
+      drawSettings(r.data); toast(r.data.open ? 'Registration is open' : 'Registration is closed');
+    });
+  const f = $('#setEvent');
+  ['date', 'time', 'venue_en', 'venue_ar', 'domains'].forEach(k => f.elements[k].value = d[k]);
+  $('#zoneRows').innerHTML = d.zones.map(z => `<tr data-zone="${z.id}" style="--z:${z.hex}"><td><i class="dot-z"></i>${esc(z.id.toUpperCase())}</td>
+    <td><input name="en" maxlength="60" value="${esc(z.en)}" aria-label="${esc(z.id)} name"></td><td><input name="ar" maxlength="60" dir="rtl" lang="ar" value="${esc(z.ar)}" aria-label="${esc(z.id)} Arabic name"></td>
+    <td><input name="capacity" type="number" min="1" max="100000" inputmode="numeric" value="${z.capacity ?? ''}" placeholder="No limit" aria-label="${esc(z.id)} seats"></td><td>${fmt(z.taken)}</td>
+    <td><label class="tickline"><input type="checkbox" name="public" ${z.public ? 'checked' : ''}><span class="vh">${esc(z.id)} guests can choose</span></label></td></tr>
+    <tr class="row-err" data-err-zone="${z.id}" hidden><td colspan="6"><em class="err"></em></td></tr>`).join('');
+  $('#setLog').innerHTML = d.history.map(h => `<li>${esc(h.what)}<span>${esc(h.who)}, ${h.at}</span></li>`).join('') || '<li class="sub">Nothing changed here yet.</li>';
+  // The rest of the portal uses the new names and colours straight away
+  d.zones.forEach(z => { if (Z[z.id]) Object.assign(Z[z.id], { en: z.en, ar: z.ar, priv: !z.public }); });
+}
+async function saveSettings(form, data, errBox, onErrors, message) {
+  const b = $('.btn', form); if (b.disabled) return; b.disabled = true; $(errBox).textContent = '';
+  const r = await post('settings/', data); b.disabled = false; onErrors(r.data.errors || {});
+  if (!r.ok) { $(errBox).textContent = r.data.errors ? r.data.errors.form || 'Check the highlighted fields.' : why(r); return; }
+  drawSettings(r.data); toast(message);
+}
+if ($('#setEvent')) {
+  $('#setEvent').onsubmit = e => {
+    e.preventDefault(); const f = e.target, data = { action: 'event' };
+    ['date', 'time', 'venue_en', 'venue_ar', 'domains'].forEach(k => data[k] = f.elements[k].value);
+    saveSettings(f, data, '#eventErr', bad => $$('[data-err]', f).forEach(x => x.textContent = bad[x.dataset.err] || ''), 'Event details saved');
+  };
+  $('#setZones').onsubmit = e => {
+    e.preventDefault();
+    const zones = $$('#zoneRows tr[data-zone]').map(t => ({ id: t.dataset.zone, en: $('[name=en]', t).value, ar: $('[name=ar]', t).value, capacity: $('[name=capacity]', t).value, public: $('[name=public]', t).checked }));
+    saveSettings(e.target, { action: 'zones', zones }, '#zonesErr', bad => $$('[data-err-zone]').forEach(t => { const m = bad[t.dataset.errZone] || ''; t.hidden = !m; $('.err', t).textContent = m; }), 'Zones saved');
+  };
+}
+
 /* ---------- tabs ---------- */
-const SIDE = { overview: 0, people: 1, reminders: 2, live: 3 }, TABS = { overview, people: refilter, reminders, live };
+const SIDE = { overview: 0, people: 1, reminders: 2, live: 3, settings: 2 }, TABS = { overview, people: refilter, reminders, live, ...($('#setEvent') ? { settings } : {}) };
 $('#sideArt').innerHTML = shapes(true); $$('#sideArt [fill="#000"]').forEach(e => e.setAttribute('fill', '#fff'));
 let tab;
 function show(t, view) {
   tab = t; clearTimeout(poll); history.replaceState(null, '', '#' + t);
   $$('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t)); $$('[data-panel]').forEach(p => p.classList.toggle('on', p.dataset.panel === t));
-  place($('#sideArt'), MOSAIC[SIDE[t]], 0, 0, 1); view ? setView(view) : TABS[t]();
+  place($('#sideArt'), MOSAIC[SIDE[t]], 0, 0, 1); const on = $(`[data-tab="${t}"]`); if (on) setTimeout(() => { const row = on.parentNode; row.scrollLeft = Math.max(0, on.offsetLeft + on.offsetWidth / 2 - row.clientWidth / 2); }, 50); view ? setView(view) : TABS[t]();
 }
 $$('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
 show(TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'overview');

@@ -128,7 +128,8 @@ class Registration(Queued):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["email_status", "email_next_at"], name="email_queue")]
-        permissions = [("use_portal", "Can use the staff portal"), ("check_in", "Can check guests in")]
+        permissions = [("use_portal", "Can use the staff portal"), ("check_in", "Can check guests in"),
+                       ("manage_event", "Can change event settings in the portal")]
 
     def __str__(self):
         return f"{self.full_name} ({self.reg_id})"

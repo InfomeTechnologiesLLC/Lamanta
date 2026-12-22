@@ -1,7 +1,7 @@
 from django.contrib.auth.models import Group, Permission
 from django.core.management.base import BaseCommand
 
-ROLES = {"Portal staff": ["use_portal", "check_in"], "Check-in staff": ["check_in"]}
+ROLES = {"Event managers": ["use_portal", "check_in", "manage_event"], "Portal staff": ["use_portal", "check_in"], "Check-in staff": ["check_in"]}
 
 
 class Command(BaseCommand):

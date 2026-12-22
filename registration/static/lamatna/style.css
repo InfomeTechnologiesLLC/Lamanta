@@ -406,3 +406,19 @@ h1,h2,h3{font-weight:700}
 .seat-table td:last-child{font-weight:700}
 .sheet td{white-space:nowrap}
 .dot-z{display:inline-block;width:12px;height:12px;background:var(--z);margin-inline-end:9px}
+
+/* ---------- portal settings ---------- */
+.set-open{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:22px 26px;margin-bottom:36px;background:#f8eced;border-left:6px solid var(--red)}
+.set-open.on{background:#e3f4f2;border-left-color:var(--teal-d)}
+.set-open h3{margin:0 0 4px}.set-open p{margin:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.line small.sub{font-weight:400;font-size:14px}
+#setEvent{max-width:560px}
+.set-zones{width:100%;border-collapse:collapse;margin-bottom:12px}
+.set-zones th{font-size:14px;color:var(--grey);font-weight:600;text-align:start;padding:8px 10px 8px 0;white-space:nowrap}
+.set-zones td{padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.set-zones input:not([type=checkbox]){border:2px solid var(--ink);padding:7px 10px;min-height:42px;width:100%;min-width:120px;border-radius:0;font-size:16px}
+.set-zones input[name=capacity]{min-width:110px;max-width:130px}
+.set-zones .tickline{margin:0}.set-zones .row-err td{border-top:0;padding-top:0}
+@media (max-width:620px){.two{grid-template-columns:1fr}}
+@media(max-width:760px){.tabs button{flex:none;width:auto;white-space:nowrap;padding:10px 14px}}

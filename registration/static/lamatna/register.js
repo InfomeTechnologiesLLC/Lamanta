@@ -57,7 +57,7 @@ drawZones();
 
 function translate() {
   $$('[data-t]', reg).forEach(e => e.innerHTML = tr(e.dataset.t));
-  $$('.err', reg).forEach(e => e.textContent = ''); $('#next').innerHTML = tr(step === 'zone' ? 'finish' : 'next');
+  $$('.err:not([data-t])', reg).forEach(e => e.textContent = ''); $('#next').innerHTML = tr(step === 'zone' ? 'finish' : 'next');
 }
 function go(s) {
   step = s; reg.classList.remove(...ORDER.map(o => 'at-' + o)); reg.classList.add('at-' + s);

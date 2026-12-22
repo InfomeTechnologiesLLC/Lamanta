@@ -2,6 +2,7 @@ import uuid
 from datetime import date, datetime, time, timedelta
 from unittest import mock
 
+from django.contrib.auth.models import Group
 from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
@@ -196,3 +197,57 @@ class StaffAccessTests(StaffBase):
             for name in names:
                 self.assertEqual(self.post(reverse(name), {}).status_code, status, name)
             self.assertIn(self.client.get(reverse("report")).status_code, (302, 403))
+
+
+class SettingsTests(StaffBase):
+    def setUp(self):
+        super().setUp()
+        self.staff.groups.add(Group.objects.get(name="Event managers"))
+        self.url = reverse("settings_api")
+
+    def test_plain_portal_staff_cannot_change_settings(self):
+        self.staff.groups.remove(Group.objects.get(name="Event managers"))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.post(self.url, {"action": "open", "open": True}).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("portal")), 'data-tab="settings"')
+
+    def test_open_and_close_registration(self):
+        Event.objects.update(registration_open=False)
+        self.assertContains(self.client.get(reverse("portal")), 'data-tab="settings"')
+        d = self.call("settings_api", {"action": "open", "open": True})
+        self.assertTrue(d["open"] and Event.current().registration_open)
+        self.assertEqual((d["history"][0]["what"], d["history"][0]["who"]), ("Registration opened", "portal"))
+        self.assertContains(self.client.get("/"), "data-next data-t=\"start\">", html=False)
+
+    def test_event_details(self):
+        form = {"action": "event", "date": "2027-02-03", "time": "09:30", "venue_en": "  Etihad   Arena ", "venue_ar": "الاتحاد أرينا", "domains": "@DMT.gov.ae\nadm.gov.ae, dmt.gov.ae"}
+        d = self.call("settings_api", form)
+        e = Event.current()
+        self.assertEqual((e.date, e.start_time, e.venue_en, e.allowed_domains), (date(2027, 2, 3), time(9, 30), "Etihad Arena", "dmt.gov.ae\nadm.gov.ae"))
+        self.assertEqual((d["date"], d["time"], d["domains"]), ("2027-02-03", "09:30", "adm.gov.ae\ndmt.gov.ae"))
+        self.assertIn("Date: 2027-01-28 → 2027-02-03", d["history"][0]["what"])
+
+    def test_event_details_mistakes(self):
+        d = self.call("settings_api", {"action": "event", "date": "soon", "time": "", "venue_en": "", "venue_ar": "x", "domains": "dmt gov"}, 422)
+        self.assertEqual(set(d["errors"]), {"date", "time", "venue_en", "domains"})
+        self.assertEqual(Event.current().date, date(2027, 1, 28))
+
+    def zones(self, **changes):
+        rows = [{"id": z.code, "en": z.name_en, "ar": z.name_ar, "capacity": z.capacity, "public": z.public} for z in Zone.objects.all()]
+        for row in rows:
+            row.update(changes.get(row["id"], {}))
+        return {"action": "zones", "zones": rows}
+
+    def test_zones(self):
+        d = self.call("settings_api", self.zones(blue={"en": "Blue Zone A", "capacity": ""}, vip={"capacity": "40", "public": True}))
+        blue, vip = Zone.objects.get(code="blue"), Zone.objects.get(code="vip")
+        self.assertEqual((blue.name_en, blue.capacity, vip.capacity, vip.public), ("Blue Zone A", None, 40, True))
+        self.assertIn("Blue Zone: seats 1000 → no limit", d["history"][0]["what"])
+
+    def test_zones_cannot_go_below_seats_taken_or_hide_every_zone(self):
+        self.crowd(3, zone=Zone.objects.get(code="red"))
+        d = self.call("settings_api", self.zones(red={"capacity": "2"}, green={"en": ""}), 422)
+        self.assertEqual(set(d["errors"]), {"red", "green"})
+        hidden = {code: {"public": False} for code in ("blue", "green", "purple", "red")}
+        self.assertEqual(self.call("settings_api", self.zones(**hidden), 422)["errors"], {"form": "Guests need at least one zone they can choose."})
+        self.assertEqual(Zone.objects.get(code="red").capacity, 1000)

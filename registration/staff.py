@@ -1,13 +1,16 @@
 """Portal actions: adding people, working on many at once, reminders and the daily report."""
 import logging
 import math
+import re
 import uuid
-from datetime import time
+from datetime import date, datetime, time
 
 from django.conf import settings
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth.decorators import login_required, permission_required
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import JsonResponse, QueryDict
@@ -19,7 +22,7 @@ from django.views.decorators.http import require_POST
 
 from . import mailer, reports, signup
 from .models import Delivery, Event, Registration, Reminder, Zone
-from .views import CHECK_IN, PORTAL, api, body, note, person_json
+from .views import CHECK_IN, PORTAL, SETTINGS, api, body, note, person_json
 
 log = logging.getLogger(__name__)
 
@@ -217,3 +220,118 @@ def report_api(request):
     event.save(update_fields=["report_emails", "report_time", "report_daily", "report_last"])
     note(request, [event], f"Daily report {'on' if event.report_daily else 'off'}, {hour:02d}:00, to {', '.join(emails) or 'nobody'}")
     return JsonResponse(schedule(event))
+
+
+# ---------- settings ----------
+DOMAIN = re.compile(r"^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$")
+
+
+def settings_json(event):
+    taken = dict(Registration.objects.order_by().values_list("zone").annotate(n=Count("pk")))
+    log = LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(Event), object_id=str(event.pk),
+                                  change_message__startswith="Settings: ").select_related("user")[:12]
+    return {
+        "open": event.registration_open, "date": event.date.isoformat(), "time": event.start_time.strftime("%H:%M"),
+        "venue_en": event.venue_en, "venue_ar": event.venue_ar, "domains": "\n".join(sorted(event.domains())),
+        "zones": [{"id": z.code, "en": z.name_en, "ar": z.name_ar, "hex": z.color, "capacity": z.capacity, "public": z.public,
+                   "taken": taken.get(z.pk, 0)} for z in Zone.objects.all()],
+        "history": [{"what": e.change_message.removeprefix("Settings: "), "who": e.user.get_username(),
+                     "at": timezone.localtime(e.action_time).strftime("%d %b, %H:%M")} for e in log]}
+
+
+def _text(data, key, size):
+    value = re.sub(r"\s+", " ", str(data.get(key) or "")).strip()
+    return value if 0 < len(value) <= size else None
+
+
+def _event_fields(data):
+    out, errors = {}, {}
+    try:
+        out["date"] = date.fromisoformat(str(data.get("date")))
+    except ValueError:
+        errors["date"] = "Choose a date."
+    try:
+        out["start_time"] = datetime.strptime(str(data.get("time")), "%H:%M").time()
+    except ValueError:
+        errors["time"] = "Choose a time."
+    for key, label in (("venue_en", "English"), ("venue_ar", "Arabic")):
+        out[key] = _text(data, key, 120)
+        if out[key] is None:
+            errors[key] = f"Enter the venue in {label}."
+    domains = [d.strip().lower().lstrip("@") for d in str(data.get("domains") or "").replace(",", "\n").split()]
+    wrong = [d for d in domains if not DOMAIN.match(d)]
+    if wrong:
+        errors["domains"] = f"{wrong[0][:60]} isn’t a domain. Write it like dmt.gov.ae."
+    out["allowed_domains"] = "\n".join(dict.fromkeys(domains))
+    return out, errors
+
+
+def _zone_fields(rows, zones, taken):
+    """rows: what the form sent. Returns (changes per zone, errors per zone)."""
+    sent = {str(r.get("id")): r for r in rows if isinstance(r, dict)}
+    changes, errors = {}, {}
+    for z in zones:
+        r = sent.get(z.code)
+        if r is None:
+            continue
+        en, ar, problem = _text(r, "en", 60), _text(r, "ar", 60), ""
+        seats = str(r.get("capacity") if r.get("capacity") is not None else "").strip()
+        capacity = int(seats) if seats.isdigit() else None
+        if en is None or ar is None:
+            problem = "Enter the name in English and Arabic."
+        elif seats and (capacity is None or not 1 <= capacity <= 100000):
+            problem = "Seats must be a whole number, or empty for no limit."
+        elif capacity is not None and capacity < taken.get(z.pk, 0):
+            problem = f"{taken[z.pk]:,} people already have seats here, so it can’t be fewer than that."
+        if problem:
+            errors[z.code] = problem
+        else:
+            changes[z] = {"name_en": en, "name_ar": ar, "capacity": capacity, "public": bool(r.get("public"))}
+    public = [z for z in zones if changes.get(z, {"public": z.public})["public"]]
+    if not public and not errors:
+        errors["form"] = "Guests need at least one zone they can choose."
+    return changes, errors
+
+
+@api(SETTINGS)
+def settings_api(request):
+    event = Event.current()
+    if request.method != "POST":
+        return JsonResponse(settings_json(event))
+    data, action = body(request), body(request).get("action")
+    with transaction.atomic():
+        event = Event.objects.select_for_update().get(pk=event.pk)
+        if action == "open":
+            event.registration_open = bool(data.get("open"))
+            event.save(update_fields=["registration_open"])
+            said = ["Registration opened" if event.registration_open else "Registration closed"]
+        elif action == "event":
+            fields, errors = _event_fields(data)
+            if errors:
+                return bad(errors=errors)
+            labels = {"date": "Date", "start_time": "Time", "venue_en": "Venue", "venue_ar": "Arabic venue", "allowed_domains": "Email domains"}
+            said = [f"{labels[k]}: {getattr(event, k) or 'any'} → {v or 'any'}" for k, v in fields.items() if getattr(event, k) != v]
+            for k, v in fields.items():
+                setattr(event, k, v)
+            event.save(update_fields=list(fields))
+        elif action == "zones":
+            zones = list(Zone.objects.select_for_update())
+            taken = dict(Registration.objects.order_by().values_list("zone").annotate(n=Count("pk")))
+            changes, errors = _zone_fields(data.get("zones") if isinstance(data.get("zones"), list) else [], zones, taken)
+            if errors:
+                return bad(errors=errors)
+            said = []
+            for z, fields in changes.items():
+                said += [f"{z.name_en}: {label} {getattr(z, k) if getattr(z, k) is not None else 'no limit'} → {v if v is not None else 'no limit'}"
+                         for k, label, v in (("name_en", "name", fields["name_en"]), ("name_ar", "Arabic name", fields["name_ar"]),
+                                             ("capacity", "seats", fields["capacity"])) if getattr(z, k) != v]
+                if z.public != fields["public"]:
+                    said.append(f"{z.name_en}: {'guests can choose it' if fields['public'] else 'staff only'}")
+                for k, v in fields.items():
+                    setattr(z, k, v)
+                z.save(update_fields=list(fields))
+        else:
+            return bad(error="Unknown action.")
+    if said:
+        note(request, [event], "Settings: " + "; ".join(said))
+    return JsonResponse(settings_json(event))

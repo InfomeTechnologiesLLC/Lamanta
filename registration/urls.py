@@ -22,6 +22,7 @@ urlpatterns = [
     path("portal/api/bulk/", staff.bulk, name="bulk"),
     path("portal/api/remind/", staff.remind, name="remind"),
     path("portal/api/reminders/", staff.reminders_api, name="reminders_api"),
+    path("portal/api/settings/", staff.settings_api, name="settings_api"),
     path("portal/api/report/", staff.report_api, name="report_api"),
     path("portal/report/", staff.report, name="report"),
     path("portal/qr/<int:pk>.png", views.qr_image, name="qr_image"),

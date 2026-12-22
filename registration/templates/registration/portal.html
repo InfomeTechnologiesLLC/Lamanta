@@ -10,10 +10,11 @@
       <button role="tab" data-tab="people">Attendees</button>
       <button role="tab" data-tab="reminders">Reminders</button>
       <button role="tab" data-tab="live">Event day</button>
+      {% if perms.registration.manage_event %}<button role="tab" data-tab="settings">Settings</button>{% endif %}
     </div>
     <div class="foot-links">
       {% if perms.registration.check_in %}<a href="{% url 'scan' %}">Check-in scanner</a>{% endif %}
-      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Settings</a>{% endif %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin: staff accounts</a>{% endif %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out {{ user.username }}</button></form>
     </div>
     <svg id="sideArt" viewBox="0 0 844 844" aria-hidden="true"></svg>
@@ -35,7 +36,7 @@
           <div class="scroll"><table id="entities"></table></div></section>
         <section><h3>Seats taken by zone</h3>
           <svg id="ovMap" class="arena" viewBox="138 90 931 806" role="img" aria-label="Arena map showing seats taken in each zone"></svg>
-          <p class="sub" id="noLimits" hidden>Zones without a seat limit are drawn in proportion to the busiest zone. Set limits in Settings, under Zones.</p>
+          <p class="sub" id="noLimits" hidden>Zones without a seat limit are drawn in proportion to the busiest zone. Set limits in Settings.</p>
           <div id="ovZones" class="zonelist"></div></section>
       </div>
       <section><h3>New registrations per day</h3><div id="days" class="days"></div></section>
@@ -75,6 +76,30 @@
           <h3>Latest arrivals</h3><ol id="feed"></ol></div>
       </div>
     </div>
+
+    {% if perms.registration.manage_event %}<div class="tab" data-panel="settings">
+      <div class="top"><div><h2>Settings</h2><p class="sub">Changes apply at once to the registration page and new emails</p></div></div>
+      <section class="set-open" id="setOpen"></section>
+      <div class="cols">
+        <section><h3>Event</h3>
+          <form id="setEvent" novalidate>
+            <div class="two"><label class="line">Date<input type="date" name="date"><em class="err" data-err="date"></em></label>
+              <label class="line">Starts at<input type="time" name="time" step="900"><em class="err" data-err="time"></em></label></div>
+            <label class="line">Venue<input name="venue_en" maxlength="120"><em class="err" data-err="venue_en"></em></label>
+            <label class="line">Venue in Arabic<input name="venue_ar" maxlength="120" dir="rtl" lang="ar"><em class="err" data-err="venue_ar"></em></label>
+            <label class="line">Allowed email domains<textarea name="domains" rows="3" placeholder="dmt.gov.ae&#10;adm.gov.ae"></textarea>
+              <small class="sub">One per line. Leave empty to accept any email address.</small><em class="err" data-err="domains"></em></label>
+            <p class="err" id="eventErr" role="alert"></p><button class="btn small">Save event details</button>
+          </form></section>
+        <section><h3>Recent changes</h3><ol id="setLog" class="history"></ol></section>
+      </div>
+      <section><h3>Zones</h3>
+        <form id="setZones" novalidate>
+          <div class="scroll"><table class="set-zones"><thead><tr><th>Zone</th><th>Name</th><th>Name in Arabic</th><th>Seats</th><th>Taken</th><th>Guests can choose</th></tr></thead><tbody id="zoneRows"></tbody></table></div>
+          <p class="sub">Leave Seats empty for no limit. Staff-only zones, such as VIP, are left off the registration page and the map.</p>
+          <p class="err" id="zonesErr" role="alert"></p><button class="btn small">Save zones</button>
+        </form></section>
+    </div>{% endif %}
   </main>
 </div>
 <div class="offcanvas offcanvas-end" id="person" tabindex="-1" aria-labelledby="personName">

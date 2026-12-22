@@ -30,7 +30,7 @@ class Command(BaseCommand):
                 zone=random.choices(zones, [24 if z.public else 2 for z in zones])[0], created_at=at,
                 email_status="sent", email_sent_at=at, email_opened_at=at + timedelta(hours=2) if random.random() < .9 else None))
         Registration.objects.bulk_create(rows, batch_size=500)
-        for name, group in (("portal", "Portal staff"), ("desk", "Check-in staff")):
+        for name, group in (("portal", "Event managers"), ("desk", "Check-in staff")):
             if not User.objects.filter(username=name).exists():
                 User.objects.create_user(name, password=LOCAL_PASSWORD).groups.add(Group.objects.get(name=group))
         self.stdout.write(f"Added {count} sample attendees")

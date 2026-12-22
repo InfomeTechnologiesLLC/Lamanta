@@ -21,7 +21,7 @@ from .models import BUS_ENTITIES, ENTITY_AR, Entity, Event, Registration, Zone
 
 PIXEL = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-PORTAL, CHECK_IN = "registration.use_portal", "registration.check_in"
+PORTAL, CHECK_IN, SETTINGS = "registration.use_portal", "registration.check_in", "registration.manage_event"
 
 
 def body(request):
