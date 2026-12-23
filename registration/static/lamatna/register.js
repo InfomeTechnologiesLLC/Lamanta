@@ -35,13 +35,13 @@ const T = {
     q_zone: 'Select your seating zone color', zone_note: 'Your wristband will match this color.', done: 'Registration complete!', done_note: 'Please expect to receive a QR code in your email confirmation.',
     again: 'New registration', back: 'Back', next: 'Continue', finish: 'Complete registration', yes: 'Yes', no: 'No',
     e_name: 'Enter your full name', e_email: 'Enter a valid work email, like name@' + esc(cfg.domain || 'dmt.gov.ae'), e_domain: 'Use your work email' + (cfg.domain ? ', like name@' + esc(cfg.domain) : ''), e_dup: 'Already registered. Check your inbox for the QR code', e_pick: 'Choose one to continue',
-    e_full: 'This zone is now full. Choose another', e_closed: 'Registration is closed', e_net: 'Could not connect. Check your internet and try again', full: 'Full', left: 'Seats left:', sending: 'Sending' },
+    e_full: 'This zone is now full. Choose another', e_closed: 'Registration is closed', e_net: 'Could not connect. Check your internet and try again', full: 'Full', left: 'Seats left:', sending: 'Sending', checking: 'Checking' },
   ar: { title: 'التسجيل في الفعالية', date: `${w.day_ar} ${w.year}`, time: `من الساعة ${w.time_ar}`, venue: esc(cfg.venue[1]), start: 'سجّل الآن', q_details: 'أخبرنا من سيحضر', name: 'الاسم الكامل', email: 'البريد الإلكتروني الخاص بالعمل',
     q_entity: 'الجهة', q_car: 'هل ستستخدم سيارتك الخاصة للوصول لموقع الفعالية؟', q_bus: 'هل تحتاج إلى خدمة نقل بالحافلة؟', bus_note: 'سيتم تخصيص حافلات نقل من وإلى موقع فعالية "لمتنا" في حال توفر عدد كافٍ من الراغبين.',
     q_zone: 'اختر لون منطقة الجلوس', zone_note: 'سيكون سوار المعصم بلون المنطقة التي تختارها.', done: 'تم التسجيل بنجاح', done_note: 'يرجى توقع استلام رمز QR في رسالة التأكيد عبر البريد الإلكتروني.',
     again: 'تسجيل جديد', back: 'رجوع', next: 'متابعة', finish: 'إتمام التسجيل', yes: 'نعم', no: 'لا',
     e_name: 'أدخل اسمك الكامل', e_email: 'أدخل بريد عمل صحيحاً', e_domain: 'استخدم بريد العمل', e_dup: 'مسجّل مسبقاً. ابحث عن رمز QR في بريدك', e_pick: 'اختر إجابة للمتابعة',
-    e_full: 'اكتملت هذه المنطقة. اختر منطقة أخرى', e_closed: 'التسجيل مغلق', e_net: 'تعذّر الاتصال. تحقق من الإنترنت وحاول مجدداً', full: 'مكتمل', left: 'المقاعد المتبقية:', sending: 'جارٍ الإرسال' } };
+    e_full: 'اكتملت هذه المنطقة. اختر منطقة أخرى', e_closed: 'التسجيل مغلق', e_net: 'تعذّر الاتصال. تحقق من الإنترنت وحاول مجدداً', full: 'مكتمل', left: 'المقاعد المتبقية:', sending: 'جارٍ الإرسال', checking: 'جارٍ التحقق' } };
 const ORDER = ['hero', 'details', 'entity', 'car', 'bus', 'zone', 'done'];
 const form = $('#form'); let step = 'hero', busy = false;
 const tr = k => both(T.en[k], T.ar[k]);
@@ -77,7 +77,7 @@ function valid() {
   }
   return val(step) ? true : fail(errs[0], 'e_pick');
 }
-form.addEventListener('submit', e => { e.preventDefault(); if (step === 'hero') return go('details'); if (!valid()) return; if (step === 'zone') return finish(); const p = path(); go(p[p.indexOf(step) + 1]); });
+form.addEventListener('submit', e => { e.preventDefault(); if (step === 'hero') return go('details'); if (!valid()) return; if (step === 'zone') return finish(); if (step === 'details') return checkGuest(); const p = path(); go(p[p.indexOf(step) + 1]); });
 $('[data-next]').onclick = () => go('details');
 $('#back').onclick = () => { const p = path(); go(p[p.indexOf(step) - 1]); };
 const pickZone = id => { $('#regMap').classList.add('pick', 'live-pick'); $$('#regMap .z').forEach(g => g.classList.toggle('sel', g.dataset.zone === id)); };
@@ -89,6 +89,18 @@ async function freshSeats() {
   const { status, data } = await call(form.dataset.seats); if (status !== 200 || !ZONES.some(z => z.left !== data[z.id])) return;
   const pick = val('zone'); ZONES.forEach(z => { z.left = data[z.id] ?? null; z.full = z.left === 0; }); drawZones(); drawArena($('#regMap'));
   if (pick && !Z[pick].full) { form.elements.zone.value = pick; pickZone(pick); } else $('#regMap').classList.remove('pick');
+}
+// The server checks the name and email before the other questions, so a registered email stops here
+async function checkGuest() {
+  if (busy) return; busy = true; const btn = $('#next'); btn.disabled = true; btn.innerHTML = tr('checking');
+  const { status, data } = await call(form.dataset.check, { name: val('name'), email: val('email') });
+  busy = false; btn.disabled = false; btn.innerHTML = tr('next');
+  if (step !== 'details') return; // they went back while waiting
+  if (status === 200 && data.ok) return go('entity');
+  const errors = data.errors || { form: 'e_net' }, boxes = $$('.step.on .err');
+  if (errors.name) fail(boxes[0], errors.name);
+  if (errors.email || errors.form) fail(boxes[1], errors.email || errors.form);
+  form.elements[errors.name ? 'name' : 'email'].focus();
 }
 const STEP_OF = { name: 'details', email: 'details', entity: 'entity', car: 'car', bus: 'bus', zone: 'zone', form: 'zone' };
 async function finish() {

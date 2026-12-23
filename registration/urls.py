@@ -6,6 +6,7 @@ from . import staff, views
 urlpatterns = [
     path("", views.register_page, name="register"),
     path("api/register/", views.register_api, name="register_api"),
+    path("api/check/", views.check_api, name="check_api"),
     path("api/seats/", views.seats_api, name="seats_api"),
     path("e/<uuid:token>.gif", views.opened, name="opened"),
     path("healthz", views.health),

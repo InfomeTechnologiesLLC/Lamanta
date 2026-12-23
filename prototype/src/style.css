@@ -90,7 +90,7 @@ h2:focus{outline:none}
 .arena .floor{fill:#3f4547}.arena .deck{fill:#a9b4b6}.arena .black{fill:#0b0d0d}.arena .model{fill:#dfe6e7}
 .arena .dash{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:9 8}
 .arena .spare circle{fill:#c3cdcf}
-.arena .bars{fill:#000}.arena .disc{fill:none;stroke:#fff;stroke-width:2.5}.arena .chairs circle{fill:#eef2f2}.arena .chairs.dim circle{fill:#0b0d0d}
+.arena .bars{fill:#000}.arena .disc{fill:none;stroke:#fff;stroke-width:2.5}
 .arena .stage{font-size:17px;fill:#fff}
 .arena .z.full{opacity:.35}
 /* Choosing a zone: solid colours like the client's plan */

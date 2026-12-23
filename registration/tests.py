@@ -92,6 +92,20 @@ class SignupTests(Base):
         Event.objects.update(registration_open=False)
         self.assertEqual(self.errors(email="b@adm.gov.ae"), {"form": "e_closed"})
 
+    def test_registered_email_stops_at_the_first_step(self):
+        def check(**changes):
+            r = self.post(reverse("check_api"), {"name": "Sara Test", "email": "new@example.com", **changes})
+            return r.status_code, r.json()
+        self.assertEqual(check(), (200, {"ok": True}))
+        self.assertEqual(Registration.objects.count(), 0)
+        self.person()
+        self.assertEqual(check(email=" SARA@example.com "), (422, {"errors": {"email": "e_dup"}}))
+        self.assertEqual(check(name="x", email="bad"), (422, {"errors": {"name": "e_name", "email": "e_email"}}))
+        Event.objects.update(allowed_domains="dmt.gov.ae")
+        self.assertEqual(check(), (422, {"errors": {"email": "e_domain"}}))
+        Event.objects.update(registration_open=False)
+        self.assertEqual(check(), (422, {"errors": {"form": "e_closed"}}))
+
     def test_duplicate_resends_only_after_a_wait(self):
         reg = self.person(email_status="sent", email_sent_at=timezone.now())
         self.assertEqual(self.errors(), {"email": "e_dup"})

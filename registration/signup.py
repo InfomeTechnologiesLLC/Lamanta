@@ -53,6 +53,20 @@ def clean(data, event, staff=False):
     return out, errors
 
 
+def check_guest(data):
+    """Errors for the first step alone, so nobody fills in the rest with an email that is already registered."""
+    event = Event.current()
+    if not event or not event.registration_open:
+        return {"form": "e_closed"}
+    fields, errors = clean(data, event)
+    errors = {k: v for k, v in errors.items() if k in ("name", "email")}
+    if not errors:
+        existing = Registration.objects.filter(email=fields["email"]).first()
+        if existing:
+            return _duplicate(existing)
+    return errors
+
+
 def register(data):
     """Returns (registration, errors)."""
     event = Event.current()

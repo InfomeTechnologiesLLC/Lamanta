@@ -108,9 +108,6 @@ const mix = ([a, b], [c, d], t) => [a + (c - a) * t, b + (d - b) * t], far = (a,
 const seatRow = (p, q, n, r, row = 0) => Array.from({ length: n + 1 }, (_, i) => { const [x, y] = mix(p, q, i / n); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" style="--r:${row}"/>`; }).join('');
 const seats = blocks => blocks.map(([a, b, c, d]) => { const rows = Math.round(far(a, d) / 16);
   return Array.from({ length: rows + 1 }, (_, r) => { const p = mix(a, d, r / rows), q = mix(b, c, r / rows); return seatRow(p, q, Math.round(far(p, q) / 14), 4.8, r); }).join(''); }).join('');
-// The floor seats in front of the stage are part of the picture, not a zone
-const FLOOR = seatRow([480, 265], [734, 265], 20, 4) + [279, 293, 307, 321].map(y => seatRow([470, y], [592, y], 10, 4) + seatRow([622, y], [744, y], 10, 4)).join('');
-const FLOOR2 = [340, 350, 360, 370, 380].map(y => [[470, 526], [543, 592], [622, 671], [688, 744]].map(([a, b]) => seatRow([a, y], [b, y], Math.round((b - a) / 9), 3)).join('')).join('');
 const VENUE = `<g class="venue"><path class="floor" d="M462 104H752V180H992V257H778V618L731 674H482L436 618V257H222V180H462Z"/>
   <path class="deck" d="M224 199H436V255H224ZM778 199H990V255H778Z"/>
   <path class="black" d="M483 113Q607 97 731 113C751 150 737 178 693 196L667 185Q607 201 547 185L521 196C477 178 463 150 483 113Z"/><path class="bars" d="M463 111h20v66h-20ZM528 111h20v66h-20ZM597 111h20v66h-20ZM666 111h20v66h-20ZM731 111h20v66h-20Z"/>
@@ -119,7 +116,6 @@ const VENUE = `<g class="venue"><path class="floor" d="M462 104H752V180H992V257H
   <path class="black" d="M571 426h66v26l32 24v30h97v32h-97v44l97 34v14l-20 22-92-36H554l-92 36-21-22v-14l97-34v-44H441v-32h97v-30l33-24Z"/>
   <path class="deck" d="M574 545h58v36h-58Z"/><circle class="deck" cx="604" cy="493" r="31"/><circle class="black" cx="604" cy="493" r="25"/>
   <path class="dash" d="M604 428v26M443 522h92M672 522h92M470 632l84-30M738 632l-84-30"/></g></g>
-  <g class="chairs">${FLOOR}</g><g class="chairs dim">${FLOOR2}</g>
   <g class="spare">${seats([...SPARE, ...SPARE.map(flip)])}</g><text class="stage" x="607" y="148">STAGE</text>`;
 function drawArena(svg) {
   svg.innerHTML = VENUE + ZONES.filter(z => SEATING[z.id]).map(z => {

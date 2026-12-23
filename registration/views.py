@@ -92,6 +92,12 @@ def register_api(request):
     return JsonResponse({"ok": True, "email": reg.email, "zone": reg.zone.code})
 
 
+@require_POST
+def check_api(request):
+    errors = signup.check_guest(body(request))
+    return JsonResponse({"errors": errors} if errors else {"ok": True}, status=422 if errors else 200)
+
+
 @never_cache
 def opened(request, token):
     Registration.objects.filter(token=token, email_opened_at__isnull=True).update(email_opened_at=timezone.now())
