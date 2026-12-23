@@ -192,7 +192,10 @@ def person_json(r):
 
 def note(request, objects, text):
     """Record who did what. Shown in each person's panel and in Settings."""
-    LogEntry.objects.log_actions(request.user.pk, objects, CHANGE, text)
+    # Not log_actions(): the live server's older Django doesn't have it
+    LogEntry.objects.bulk_create([
+        LogEntry(user_id=request.user.pk, content_type=ContentType.objects.get_for_model(o), object_id=str(o.pk),
+                 object_repr=str(o)[:200], action_flag=CHANGE, change_message=text) for o in objects])
 
 
 @api(PORTAL)
