@@ -33,18 +33,18 @@ const T = {
   en: { title: 'Event registration', date: `${w.day_en} ${w.year}`, time: `From ${w.time_en}`, venue: esc(cfg.venue[0]), start: 'Register now', q_details: 'Tell us who’s coming', name: 'Full name', email: 'Work email address',
     q_entity: 'Entity / Affiliate', q_car: 'Will you arrive at the venue using your own car?', q_bus: 'Do you require a bus service?', bus_note: 'Bus services will be arranged to and from the Lamatna venue, subject to sufficient demand.',
     q_zone: 'Select your seating zone color', zone_note: 'Your wristband will match this color.', done: 'Registration complete!', done_note: 'Please expect to receive a QR code in your email confirmation.',
-    again: 'New registration', back: 'Back', next: 'Continue', finish: 'Complete registration', yes: 'Yes', no: 'No',
+    back: 'Back', next: 'Continue', finish: 'Complete registration', yes: 'Yes', no: 'No',
     e_name: 'Enter your full name', e_email: 'Enter a valid work email, like name@' + esc(cfg.domain || 'dmt.gov.ae'), e_domain: 'Use your work email' + (cfg.domain ? ', like name@' + esc(cfg.domain) : ''), e_dup: 'Already registered. Check your inbox for the QR code', e_pick: 'Choose one to continue',
     e_full: 'This zone is now full. Choose another', e_closed: 'Registration is closed', e_net: 'Could not connect. Check your internet and try again', full: 'Full', left: 'Seats left:', sending: 'Sending', checking: 'Checking' },
   ar: { title: 'التسجيل في الفعالية', date: `${w.day_ar} ${w.year}`, time: `من الساعة ${w.time_ar}`, venue: esc(cfg.venue[1]), start: 'سجّل الآن', q_details: 'أخبرنا من سيحضر', name: 'الاسم الكامل', email: 'البريد الإلكتروني الخاص بالعمل',
     q_entity: 'الجهة', q_car: 'هل ستستخدم سيارتك الخاصة للوصول لموقع الفعالية؟', q_bus: 'هل تحتاج إلى خدمة نقل بالحافلة؟', bus_note: 'سيتم تخصيص حافلات نقل من وإلى موقع فعالية "لمتنا" في حال توفر عدد كافٍ من الراغبين.',
     q_zone: 'اختر لون منطقة الجلوس', zone_note: 'سيكون سوار المعصم بلون المنطقة التي تختارها.', done: 'تم التسجيل بنجاح', done_note: 'يرجى توقع استلام رمز QR في رسالة التأكيد عبر البريد الإلكتروني.',
-    again: 'تسجيل جديد', back: 'رجوع', next: 'متابعة', finish: 'إتمام التسجيل', yes: 'نعم', no: 'لا',
+    back: 'رجوع', next: 'متابعة', finish: 'إتمام التسجيل', yes: 'نعم', no: 'لا',
     e_name: 'أدخل اسمك الكامل', e_email: 'أدخل بريد عمل صحيحاً', e_domain: 'استخدم بريد العمل', e_dup: 'مسجّل مسبقاً. ابحث عن رمز QR في بريدك', e_pick: 'اختر إجابة للمتابعة',
     e_full: 'اكتملت هذه المنطقة. اختر منطقة أخرى', e_closed: 'التسجيل مغلق', e_net: 'تعذّر الاتصال. تحقق من الإنترنت وحاول مجدداً', full: 'مكتمل', left: 'المقاعد المتبقية:', sending: 'جارٍ الإرسال', checking: 'جارٍ التحقق' } };
 const ORDER = ['hero', 'details', 'entity', 'car', 'bus', 'zone', 'done'];
 const form = $('#form'); let step = 'hero', busy = false;
-const tr = k => both(T.en[k], T.ar[k]);
+const tr = (k, arabicFirst) => both(T.en[k], T.ar[k], arabicFirst);
 const val = n => { const f = form.elements[n]; return f ? f.value.trim() : ''; };
 const needsBus = () => BUS.includes(val('entity')) && val('car') === 'no';
 const path = () => ORDER.filter(s => s !== 'bus' || needsBus());
@@ -56,7 +56,7 @@ const drawZones = () => { $('#zoneOpts').innerHTML = ZONES.filter(z => !z.priv).
 drawZones();
 
 function translate() {
-  $$('[data-t]', reg).forEach(e => e.innerHTML = tr(e.dataset.t));
+  $$('[data-t]', reg).forEach(e => e.innerHTML = tr(e.dataset.t, e.matches('h2, .note')));
   $$('.err:not([data-t])', reg).forEach(e => e.textContent = ''); $('#next').innerHTML = tr(step === 'zone' ? 'finish' : 'next');
 }
 function go(s) {
@@ -119,7 +119,6 @@ function celebrate(id) {
   $('#doneMail').textContent = val('email').toLowerCase();
   if (!calm) { scatter(reg.clientWidth, reg.clientHeight, .6); setTimeout(() => go('done'), 420); } else go('done');
 }
-$('#again').onclick = () => { form.reset(); $('#regMap').classList.remove('pick'); $$('#regMap .sel').forEach(g => g.classList.remove('sel')); go('hero'); };
 
 addEventListener('resize', arrange);
 translate(); reg.classList.add('at-hero'); $('.hero').classList.add('on'); scatter(reg.clientWidth, innerHeight, .9); void stage.getBoundingClientRect(); arrange();

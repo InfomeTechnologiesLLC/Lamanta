@@ -270,7 +270,11 @@ def scan_api(request):
         return JsonResponse({"count": arrived.count()})
     data = body(request)
     code, ref = str(data.get("code", "")).strip().upper()[:40], str(data.get("ref", ""))[:40]
-    reg = Registration.objects.select_related("zone").filter(reg_id=code).first()
+    number, _, secret = code.partition("-")
+    reg = Registration.objects.select_related("zone").filter(reg_id=number).first()
+    # A number alone counts only when staff type it: a scanned code must hold the secret part too
+    if reg and code != reg.qr_text and (secret or not data.get("typed")):
+        reg = None
     if not reg:
         return JsonResponse({"status": "unknown", "code": code[:24], "count": arrived.count()})
     # One conditional update, so two desks scanning the same code can't both succeed

@@ -79,17 +79,29 @@ def register(data):
     existing = Registration.objects.filter(email=fields["email"]).first()
     if existing:
         return None, _duplicate(existing)
-    try:
-        with transaction.atomic():
-            # The lock makes simultaneous sign-ups for the last seats queue up
-            zone = Zone.objects.select_for_update().filter(code=str(data.get("zone", "")), public=True).first()
-            if not zone:
-                return None, {"zone": "e_pick"}
-            if zone.capacity is not None and Registration.objects.filter(zone=zone).count() >= zone.capacity:
-                return None, {"zone": "e_full"}
-            return Registration.objects.create(zone=zone, **fields), {}
-    except IntegrityError:  # same email submitted twice at once
-        return None, {"email": "e_dup"}
+
+    def take_seat():
+        # The lock makes simultaneous sign-ups for the last seats queue up
+        zone = Zone.objects.select_for_update().filter(code=str(data.get("zone", "")), public=True).first()
+        if not zone:
+            return None, {"zone": "e_pick"}
+        if zone.capacity is not None and Registration.objects.filter(zone=zone).count() >= zone.capacity:
+            return None, {"zone": "e_full"}
+        return Registration.objects.create(zone=zone, **fields), {}
+
+    return _create(take_seat, fields["email"])
+
+
+def _create(create, email):
+    """Tries again if someone else took the same new number at the same moment."""
+    for _ in range(5):
+        try:
+            with transaction.atomic():
+                return create()
+        except IntegrityError:
+            if Registration.objects.filter(email=email).exists():  # same email submitted twice at once
+                return None, {"email": "e_dup"}
+    raise RuntimeError("Could not find a free registration number")
 
 
 def staff_save(data, reg=None):
@@ -102,11 +114,12 @@ def staff_save(data, reg=None):
         errors["email"] = "e_dup"
     if errors:
         return None, errors, []
+    if reg is None:
+        status = Registration.EmailStatus.PENDING if data.get("send") else Registration.EmailStatus.NONE
+        reg, errors = _create(lambda: (Registration.objects.create(email_status=status, **fields), {}), fields["email"])
+        return reg, errors, ["Added in the portal"]
     try:
         with transaction.atomic():
-            if reg is None:
-                status = Registration.EmailStatus.PENDING if data.get("send") else Registration.EmailStatus.NONE
-                return Registration.objects.create(email_status=status, **fields), {}, ["Added in the portal"]
             before = _summary(reg)
             if reg.email != fields["email"]:  # nothing sent to the old address counts any more
                 fields |= {"token": uuid.uuid4(), "email_sent_at": None, "email_opened_at": None, **Registration.queued()}

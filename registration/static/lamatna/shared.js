@@ -5,7 +5,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const fmt = n => n.toLocaleString('en-US');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ZONES = cfg.zones || [], Z = Object.fromEntries(ZONES.map(z => [z.id, z]));
-const both = (en, ar) => `<span class="en" lang="en">${en}</span> <span class="ar" lang="ar" dir="rtl">${ar}</span>`;
+const both = (en, ar, arabicFirst) => { const parts = [`<span class="en" lang="en">${en}</span>`, `<span class="ar" lang="ar" dir="rtl">${ar}</span>`]; return (arabicFirst ? parts.reverse() : parts).join(' '); };
 
 /* Every request answers {status, data}; status 0 means the network failed */
 async function call(url, data, ms = 15000) {
@@ -45,7 +45,6 @@ const SIDE_B = [[[428, 263], [428, 396], [358, 396], [358, 263]], [[343, 263], [
 const SIDE_A = [[217, 257], [435, 257], [435, 403], [351, 403], [351, 563], [217, 563], [217, 550], [148, 549], [148, 422], [217, 422], [217, 403], [148, 403], [148, 270], [217, 270]];
 const BOWL_B = [[[343, 578], [343, 636], [157, 722], [157, 578]], [[356, 660], [378, 702], [276, 768], [246, 706]], [[384, 712], [416, 740], [348, 842], [284, 782]], [[426, 748], [464, 774], [444, 879], [360, 848]], [[474, 781], [532, 781], [532, 880], [455, 880]], [[542, 781], [600, 781], [600, 880], [542, 880]]];
 const BOWL_A = [[150, 571], [351, 571], [351, 638], [375, 697], [414, 737], [467, 774], [607, 774], [607, 887], [445, 887], [340, 844], [261, 770], [238, 700], [150, 732]];
-const SPARE = [[[428, 412], [428, 555], [358, 555], [358, 412]], [[428, 571], [428, 618], [358, 630], [358, 571]], [[482, 684], [600, 684], [600, 764], [470, 764]], [[466, 682], [390, 706], [402, 718], [456, 758]]];
 const SEATING = { blue: { at: [280, 333], blocks: SIDE_B, area: SIDE_A }, green: { at: [934, 333], blocks: SIDE_B.map(flip), area: flip(SIDE_A) },
   purple: { at: [470, 829], blocks: BOWL_B, area: BOWL_A }, red: { at: [722, 829], blocks: BOWL_B.map(flip), area: flip(BOWL_A) } };
 const mix = ([a, b], [c, d], t) => [a + (c - a) * t, b + (d - b) * t], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -60,7 +59,7 @@ const VENUE = `<g class="venue"><path class="floor" d="M462 104H752V180H992V257H
   <path class="black" d="M571 426h66v26l32 24v30h97v32h-97v44l97 34v14l-20 22-92-36H554l-92 36-21-22v-14l97-34v-44H441v-32h97v-30l33-24Z"/>
   <path class="deck" d="M574 545h58v36h-58Z"/><circle class="deck" cx="604" cy="493" r="31"/><circle class="black" cx="604" cy="493" r="25"/>
   <path class="dash" d="M604 428v26M443 522h92M672 522h92M470 632l84-30M738 632l-84-30"/></g></g>
-  <g class="spare">${seats([...SPARE, ...SPARE.map(flip)])}</g><text class="stage" x="607" y="148">STAGE</text>`;
+  <text class="stage" x="607" y="148">STAGE</text>`;
 function drawArena(svg) {
   svg.innerHTML = VENUE + ZONES.filter(z => SEATING[z.id]).map(z => {
     const { at: [x, y], blocks, area } = SEATING[z.id], word = z.en.split(' ')[0].toUpperCase(), w = word.length * 28 + 20;

@@ -12,13 +12,14 @@ from pathlib import Path
 import qrcode
 from django.conf import settings
 from django.core.cache import cache
-from django.core.mail import EmailMultiAlternatives, get_connection
+from django.core.mail import EmailMultiAlternatives, SafeMIMEMultipart, get_connection
 from django.db import connections, transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image, ImageDraw
 
+from .card import card_png
 from .models import Delivery, Event, Registration, Zone
 
 log = logging.getLogger(__name__)
@@ -45,7 +46,7 @@ def when(event):
 
 def qr_png(reg):
     code = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_H, box_size=16, border=4)
-    code.add_data(reg.reg_id)
+    code.add_data(reg.qr_text)
     code.make(fit=True)
     image = code.make_image().convert("RGB")
     # The centre shows the zone colour; level H error correction covers the hidden modules
@@ -63,14 +64,33 @@ def _file(name):
     return (IMAGES / name).read_bytes()
 
 
+class GuestEmail(EmailMultiAlternatives):
+    """Pictures shown in the message are kept together; the entry card sits beside them as a normal attachment."""
+    card = None
+
+    def _create_message(self, msg):
+        msg = super()._create_message(msg)
+        if not self.card:
+            return msg
+        whole = SafeMIMEMultipart(_subtype="mixed", encoding=self.encoding or settings.DEFAULT_CHARSET)
+        whole.attach(msg)
+        name, data = self.card
+        part = MIMEImage(data, "png")
+        part.add_header("Content-Disposition", "attachment", filename=name)
+        whole.attach(part)
+        return whole
+
+
 def build(reg, event, connection=None, reminder=None):
     context = {"reg": reg, "reminder": reminder, "event": event, "first_name": first_name(reg), **when(event),
                "pixel": settings.SITE_URL + reverse("opened", args=[reg.token])}
-    msg = EmailMultiAlternatives(reminder.subject if reminder else SUBJECT, render_to_string("registration/email.txt", context),
-                                 to=[reg.email], connection=connection)
+    msg = GuestEmail(reminder.subject if reminder else SUBJECT, render_to_string("registration/email.txt", context),
+                     to=[reg.email], connection=connection)
     msg.attach_alternative(render_to_string("registration/email.html", context), "text/html")
     msg.mixed_subtype = "related"  # keeps the pictures inside the message rather than as attachments
-    for cid, data in (("shapes", _file("shapes.png")), ("logo", _file("logo.png")), ("qr", qr_png(reg))):
+    qr = qr_png(reg)
+    msg.card = (f"Lamatna-{reg.reg_id}.png", card_png(reg, event, when(event), qr))
+    for cid, data in (("shapes", _file("shapes.png")), ("logo", _file("logo.png")), ("qr", qr)):
         part = MIMEImage(data, "png")
         part.add_header("Content-ID", f"<{cid}>")
         part.add_header("Content-Disposition", "inline", filename=f"{cid}.png")
@@ -190,7 +210,7 @@ def reminder_draft(event):
 
 def sample(reminder):
     """The reminder as a made-up guest would get it, for previews and tests."""
-    guest = Registration(full_name="Sara Sample", reg_id="LMSAMPLE", email="sara@example.com", zone=Zone.objects.first())
+    guest = Registration(full_name="Sara Sample", reg_id="1234", email="sara@example.com", zone=Zone.objects.first())
     return build(guest, Event.current(), reminder=reminder)
 
 

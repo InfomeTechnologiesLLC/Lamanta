@@ -33,12 +33,12 @@ function screen(html, ok, zone) {
 function clear() { clearTimeout(hide); result.className = ''; focusWedge(); }
 
 /* ---------- scanning ---------- */
-async function scanned(raw) {
+async function scanned(raw, typed = false) {
   const code = raw.trim().toUpperCase(); if (!code || busy) return;
   busy = true; $('#state').textContent = 'Checking'; clear();
   // If the answer to a scan never arrived, repeating it with the same ref must not say "Already used"
   const ref = retry[code] || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()); retry[code] = ref;
-  const { status, data } = await call('/scan/api/', { code, ref, desk }, 8000);
+  const { status, data } = await call('/scan/api/', { code, ref, desk, typed }, 8000);
   busy = false; $('#state').textContent = 'Ready to scan';
   if (status === 401 || status === 403) return signIn();
   if (status !== 200) return screen(`<svg class="ico"><use href="#i-cross"/></svg><div class="zone">No answer</div><p class="act">The check-in didn’t go through. Check the Wi-Fi, then scan the same guest again.</p><div class="who"><b>${esc(code.slice(0, 24))}</b></div>`, false);
@@ -56,7 +56,7 @@ wedge.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefau
 wedge.addEventListener('input', () => { clearTimeout(pause); pause = setTimeout(take, 250); });
 $('#screen').addEventListener('click', e => { if (!e.target.closest('#manual,#desk,#deskName')) focusWedge(); });
 $('#code').addEventListener('blur', () => setTimeout(focusWedge, 100));
-$('#manual').onsubmit = e => { e.preventDefault(); const v = $('#code').value; $('#code').value = ''; $('#code').blur(); scanned(v); };
+$('#manual').onsubmit = e => { e.preventDefault(); const v = $('#code').value; $('#code').value = ''; $('#code').blur(); scanned(v, true); };
 
 label(); if (desk) start(); else askDesk();
 setInterval(() => { if (!busy) count(); }, 30000);

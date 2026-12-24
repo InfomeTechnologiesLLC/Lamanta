@@ -91,7 +91,6 @@ h2:focus{outline:none}
 .arena text{font-weight:700;font-size:40px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .arena .floor{fill:#3f4547}.arena .deck{fill:#a9b4b6}.arena .black{fill:#0b0d0d}.arena .model{fill:#dfe6e7}
 .arena .dash{fill:none;stroke:#fff;stroke-width:2.5;stroke-dasharray:9 8}
-.arena .spare circle{fill:#c3cdcf}
 .arena .bars{fill:#000}.arena .disc{fill:none;stroke:#fff;stroke-width:2.5}
 .arena .stage{font-size:17px;fill:#fff}
 .arena .z.full{opacity:.35}
@@ -125,10 +124,13 @@ h2:focus{outline:none}
 /* English and Arabic side by side */
 #register .ar{font-family:Brand,sans-serif}
 .step h2 .en,.step h2 .ar,.note .en,.note .ar{display:block}
-.step h2 .ar{font-size:.8em;line-height:1.4;margin-top:6px;letter-spacing:0;text-align:right}
+.step h2 .ar{font-size:.95em;line-height:1.35;letter-spacing:0;text-align:right}
+.step h2 .en{font-size:.85em;margin-top:8px}
+.step[data-step=details] h2{max-width:520px}
 .step h2{margin-bottom:22px;max-width:600px}
 .note{max-width:600px}
-.note{margin-top:-10px}.note .ar{text-align:right;margin-top:4px}
+.note{margin-top:-10px}.note .ar{text-align:right}
+.note .en{margin-top:4px}
 .hero-title{display:flex;justify-content:space-between;gap:16px;max-width:360px;font-size:20px}
 .hero-when{display:grid;gap:2px}.hero-when br{display:none}
 .hero-when>*{display:flex;justify-content:space-between;gap:20px;max-width:360px}

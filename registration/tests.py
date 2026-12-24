@@ -51,7 +51,13 @@ class SignupTests(Base):
         self.assertEqual(self.register().status_code, 200)
         reg = Registration.objects.get()
         self.assertEqual((reg.email, reg.zone.code, reg.email_status, reg.needs_bus), ("sara@example.com", "purple", "pending", None))
-        self.assertRegex(reg.reg_id, r"^LM[A-HJ-NP-Z2-9]{7}$")
+        self.assertRegex(reg.reg_id, r"^[1-9]\d{3}$")
+
+    def test_same_new_number_at_the_same_moment(self):
+        self.person(reg_id="1234", email="first@example.com")
+        with mock.patch("registration.models.secrets.choice", side_effect=["1234", "5678"]):
+            self.assertEqual(self.register().status_code, 200)
+        self.assertEqual(Registration.objects.get(email="sara@example.com").reg_id, "5678")
 
     def test_bus_question_only_for_aam_and_drm_without_a_car(self):
         for entity in ("AAM", "DRM"):
@@ -129,7 +135,7 @@ class EmailTests(Base):
         msg = mail.outbox[0]
         html = msg.alternatives[0][0]
         self.assertEqual((msg.to, msg.subject), (["sara@example.com"], "Registration Confirmed - Lamatna"))
-        for text in (reg.reg_id, "Dear Sara", "28 January", "8:00 AM", "28 يناير", "cid:qr", str(reg.token)):
+        for text in (reg.reg_id, "Dear Sara", "28 January", "9:00 AM", "28 يناير", "cid:qr", str(reg.token)):
             self.assertIn(text, html)
         self.assertEqual({a["Content-ID"] for a in msg.attachments}, {"<qr>", "<logo>", "<shapes>"})
         url = reverse("opened", args=[reg.token])
@@ -138,6 +144,17 @@ class EmailTests(Base):
         self.client.get(url)
         self.assertIsNotNone(first)
         self.assertEqual(Registration.objects.get().email_opened_at, first)
+
+    def test_entry_card_is_attached(self):
+        for i, name in enumerate(("Sara Test", "محمد عبدالله الأحمد", "Şahin Łukasz", "李雷雷")):
+            reg = self.person(full_name=name, email=f"c{i}@example.com")
+            mailer.send_due()
+            sent = mail.outbox[-1].message()
+            self.assertEqual(sent.get_content_type(), "multipart/mixed")
+            body, card = sent.get_payload()
+            self.assertEqual(body.get_content_type(), "multipart/related")
+            self.assertEqual((card.get_content_type(), card.get_filename()), ("image/png", f"Lamatna-{reg.reg_id}.png"))
+            self.assertEqual(card.get_payload(decode=True)[:4], b"\x89PNG")
 
     def test_name_is_escaped(self):
         self.person(full_name='"Bob&"Co Test')
@@ -256,10 +273,10 @@ class CheckInTests(Base):
         self.client.force_login(self.desk)
 
     def scan(self, code=None, ref="r1", desk="Desk 1"):
-        return self.post(reverse("scan_api"), {"code": code or self.reg.reg_id, "ref": ref, "desk": desk}).json()
+        return self.post(reverse("scan_api"), {"code": code or self.reg.qr_text, "ref": ref, "desk": desk}).json()
 
     def test_first_scan_wins(self):
-        first = self.scan(self.reg.reg_id.lower() + "\n")
+        first = self.scan(self.reg.qr_text.lower() + "\n")
         self.assertEqual((first["status"], first["zone"], first["count"]), ("ok", "purple", 1))
         second = self.scan(ref="r2", desk="Desk 2")
         self.assertEqual((second["status"], second["desk"], second["count"]), ("used", "Desk 1", 1))
@@ -271,6 +288,17 @@ class CheckInTests(Base):
 
     def test_unknown_code(self):
         self.assertEqual(self.scan("LMNOPE")["status"], "unknown")
+
+    def test_number_alone_works_only_when_typed(self):
+        number = self.reg.reg_id
+        for code in (number, number + "-", number + "-00000000"):
+            self.assertEqual(self.scan(code)["status"], "unknown", code)
+        self.assertEqual(self.post(reverse("scan_api"), {"code": number + "-00000000", "typed": True}).json()["status"], "unknown")
+        self.assertEqual(self.post(reverse("scan_api"), {"code": number, "typed": True}).json()["status"], "ok")
+
+    def test_codes_sent_before_the_4_digit_numbers_still_work(self):
+        self.person(email="old@example.com", reg_id="LMTKLKYEK")
+        self.assertEqual(self.scan("LMTKLKYEK")["status"], "ok")
 
 
 class AccessTests(Base):

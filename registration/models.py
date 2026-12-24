@@ -7,12 +7,18 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
 
-# No 0/O or 1/I, so numbers can be read out and typed at the desk
-ID_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+def free_reg_ids():
+    """Unused 4-digit numbers; longer ones only if all 9,000 are taken."""
+    used = set(Registration.objects.values_list("reg_id", flat=True))
+    for size in (4, 5, 6):
+        free = [n for n in map(str, range(10 ** (size - 1), 10 ** size)) if n not in used]
+        if free:
+            return free
 
 
 def new_reg_id():
-    return "LM" + "".join(secrets.choice(ID_ALPHABET) for _ in range(7))
+    return secrets.choice(free_reg_ids())
 
 
 class Entity(models.TextChoices):
@@ -133,6 +139,11 @@ class Registration(Queued):
 
     def __str__(self):
         return f"{self.full_name} ({self.reg_id})"
+
+    @property
+    def qr_text(self):
+        """What the QR code holds. The part after the number can't be guessed, so nobody can make a code for someone else."""
+        return f"{self.reg_id}-{self.token.hex[:8].upper()}" if self.reg_id.isdigit() else self.reg_id
 
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()
