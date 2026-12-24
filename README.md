@@ -79,4 +79,5 @@ A guest opening a reminder also counts as opening their QR code email, because t
 
 - Email opens are approximate: some mail apps block the tracking image and others load it automatically.
 - Moving someone to another zone keeps their QR code valid. Send the email again to update its centre colour.
+- The website sends confirmations and reminders by itself, and retries when someone next opens a page. The `send_emails --loop` worker is optional without Docker, but the automatic daily report needs it. Both can run together: a lock stops double sending.
 - See what the email sender is doing: `docker compose logs -f worker`

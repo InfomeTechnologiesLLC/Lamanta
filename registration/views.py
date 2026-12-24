@@ -16,7 +16,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from . import reports, signup
-from .mailer import qr_png, reminder_draft, when
+from .mailer import qr_png, reminder_draft, send_soon, when
 from .models import BUS_ENTITIES, ENTITY_AR, Entity, Event, Registration, Zone
 
 PIXEL = bytes.fromhex("47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b")
@@ -50,7 +50,9 @@ def api(permission):
                 return JsonResponse({"error": "signed_out"}, status=401)
             if not request.user.has_perm(permission):
                 return JsonResponse({"error": "not_allowed"}, status=403)
-            return view(request, *args, **kwargs)
+            response = view(request, *args, **kwargs)
+            send_soon(force=request.method == "POST")
+            return response
         return inner
     return wrap
 
@@ -72,6 +74,7 @@ def seats_api(request):
 @ensure_csrf_cookie
 @require_GET
 def register_page(request):
+    send_soon(force=False)
     event = Event.current()
     left = seats_left()
     zones = [zone_json(z) | {"left": left[z.code]} for z in Zone.objects.filter(public=True)]
@@ -89,12 +92,15 @@ def register_api(request):
     reg, errors = signup.register(data)
     if errors:
         return JsonResponse({"errors": errors}, status=422)
+    send_soon()
     return JsonResponse({"ok": True, "email": reg.email, "zone": reg.zone.code})
 
 
 @require_POST
 def check_api(request):
     errors = signup.check_guest(body(request))
+    if errors.get("email") == "e_dup":  # their email may have been put back in the queue
+        send_soon()
     return JsonResponse({"errors": errors} if errors else {"ok": True}, status=422 if errors else 200)
 
 

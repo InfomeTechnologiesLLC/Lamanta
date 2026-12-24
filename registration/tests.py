@@ -154,6 +154,37 @@ class EmailTests(Base):
             self.assertEqual((reg.email_status, reg.email_attempts), ("failed", 6))
             self.assertEqual(mailer.send_due(), 0)
 
+    @override_settings(EMAIL_HOST="mail.test", EMAIL_PER_MINUTE=100000)
+    def test_registering_sends_without_the_worker(self):
+        with mock.patch.object(mailer.threading, "Thread") as thread, self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.register().status_code, 200)
+        thread.call_args.kwargs["target"]()
+        self.assertEqual((len(mail.outbox), Registration.objects.get().email_status), (1, "sent"))
+        thread.call_args.kwargs["target"]()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_only_one_sender_at_a_time(self):
+        self.person()
+        mailer.cache.add(mailer.LOCK, 1, 60)
+        with mock.patch.object(mailer.time, "sleep"):
+            mailer._send_waiting()
+        self.assertEqual(len(mail.outbox), 0)
+        mailer.cache.delete(mailer.LOCK)
+        mailer._send_waiting()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_background_problem_is_shown_and_retried(self):
+        self.person()
+        with mock.patch.object(mailer, "get_connection") as conn, self.assertLogs(mailer.log, "ERROR"):
+            conn.return_value.open.side_effect = OSError("down")
+            mailer._send_waiting()
+        reg = Registration.objects.get()
+        self.assertEqual((reg.email_status, reg.email_attempts, reg.email_error), ("pending", 0, "Mail server: down"))
+        Registration.objects.update(email_next_at=timezone.now())
+        mailer._send_waiting()
+        reg.refresh_from_db()
+        self.assertEqual((reg.email_status, reg.email_error), ("sent", ""))
+
     def test_unreachable_server_costs_no_attempts(self):
         self.person()
         with mock.patch.object(mailer, "get_connection") as conn:

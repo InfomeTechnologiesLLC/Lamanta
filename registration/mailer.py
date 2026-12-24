@@ -2,6 +2,7 @@
 import io
 import logging
 import smtplib
+import threading
 import time
 from datetime import timedelta
 from email.mime.image import MIMEImage
@@ -10,7 +11,9 @@ from pathlib import Path
 
 import qrcode
 from django.conf import settings
+from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives, get_connection
+from django.db import connections, transaction
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -109,6 +112,60 @@ def send_due(limit=50, pause=0):
     finally:
         connection.close()
     return len(due)
+
+
+
+# ---------- who sends ----------
+# The website sends by itself after each registration (send_soon). The send_emails command can run as well:
+# the lock lets only one of them send at a time, so nobody gets the same email twice.
+LOCK, LOCK_SECONDS, BATCH = "email-sender", 10 * 60, 10
+CHECK_EVERY = 60
+_last_check = float("-inf")
+
+
+def pause_between():
+    return 60 / settings.EMAIL_PER_MINUTE if settings.EMAIL_HOST else 0
+
+
+def send_batch():
+    """Send a few waiting emails. Returns how many were tried, or None if another sender is busy."""
+    if not cache.add(LOCK, 1, LOCK_SECONDS):
+        return None
+    try:
+        return send_due(BATCH, pause_between())
+    finally:
+        cache.delete(LOCK)
+
+
+def send_soon(force=True):
+    """Send what is waiting, in the background. Without force, at most once a minute: that covers retries."""
+    global _last_check
+    if not can_send() or (not force and time.monotonic() - _last_check < CHECK_EVERY):
+        return
+    _last_check = time.monotonic()
+    transaction.on_commit(lambda: threading.Thread(target=_send_waiting, name="email-sender", daemon=True).start())
+
+
+def _send_waiting():
+    try:
+        busy = 0
+        while busy < 5:  # a busy sender takes new emails too, unless it was just finishing
+            sent = send_batch()
+            if sent == 0:
+                break
+            if sent is None:
+                busy += 1
+                time.sleep(1)
+    except Exception as e:
+        log.exception("Could not send emails; they stay in the queue")
+        try:  # keep the reason where staff can see it, without using up an attempt
+            for model in (Registration, Delivery):
+                model.objects.filter(email_status=model.EmailStatus.PENDING, email_next_at__lte=timezone.now()).update(
+                    email_error=f"Mail server: {e}"[:300], email_next_at=timezone.now() + timedelta(minutes=1))
+        except Exception:
+            log.exception("Could not record the email problem")
+    finally:
+        connections.close_all()
 
 
 def _failed(item, error):
