@@ -79,7 +79,7 @@ class SignupTests(Base):
         Zone.objects.filter(code="blue").update(capacity=1)
         self.person(zone=Zone.objects.get(code="blue"))
         zones = {z["id"]: z["left"] for z in self.client.get("/").context["cfg"]["zones"]}
-        self.assertEqual(zones, {"blue": 0, "green": 1000, "purple": 1000, "red": 1000})
+        self.assertEqual(zones, {"blue": 0, "green": 1250, "purple": 1250, "red": 1250})
         self.assertEqual(self.client.get("/api/seats/").json(), zones)
 
     def test_vip_cannot_be_chosen_by_the_public(self):
@@ -134,8 +134,8 @@ class EmailTests(Base):
         self.assertEqual(mailer.send_due(), 0)
         msg = mail.outbox[0]
         html = msg.alternatives[0][0]
-        self.assertEqual((msg.to, msg.subject), (["sara@example.com"], "Registration Confirmed - Lamatna"))
-        for text in (reg.reg_id, "Dear Sara", "28 January", "9:00 AM", "28 يناير", "cid:qr", str(reg.token)):
+        self.assertEqual((msg.to, msg.subject), (["sara@example.com"], mailer.SUBJECT))
+        for text in (reg.reg_id, "Dear Sara", "28 January", "9:00 AM", "28 يناير 2027", "«لمّتنا»", "cid:qr", str(reg.token)):
             self.assertIn(text, html)
         self.assertEqual({a["Content-ID"] for a in msg.attachments}, {"<qr>", "<logo>", "<shapes>"})
         url = reverse("opened", args=[reg.token])

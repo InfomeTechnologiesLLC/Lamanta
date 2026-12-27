@@ -147,7 +147,7 @@ class ReportTests(StaffBase):
         page = self.client.get(reverse("report"))
         self.assertContains(page, "Daily Summary Report")
         self.assertContains(page, "75.0%")
-        self.assertContains(page, "<td>1,000</td><td>4</td><td>996</td>", html=False)
+        self.assertContains(page, "<td>1,250</td><td>4</td><td>1,246</td>", html=False)
         self.call("report_api", {"action": "send", "emails": "a@example.com; b@example.com"})
         self.assertEqual(mail.outbox[0].to, ["a@example.com", "b@example.com"])
         self.assertIn("75.0%", mail.outbox[0].alternatives[0][0])
@@ -242,7 +242,7 @@ class SettingsTests(StaffBase):
         d = self.call("settings_api", self.zones(blue={"en": "Blue Zone A", "capacity": ""}, vip={"capacity": "40", "public": True}))
         blue, vip = Zone.objects.get(code="blue"), Zone.objects.get(code="vip")
         self.assertEqual((blue.name_en, blue.capacity, vip.capacity, vip.public), ("Blue Zone A", None, 40, True))
-        self.assertIn("Blue Zone: seats 1000 → no limit", d["history"][0]["what"])
+        self.assertIn("Blue Zone: seats 1250 → no limit", d["history"][0]["what"])
 
     def test_zones_cannot_go_below_seats_taken_or_hide_every_zone(self):
         self.crowd(3, zone=Zone.objects.get(code="red"))
@@ -250,4 +250,4 @@ class SettingsTests(StaffBase):
         self.assertEqual(set(d["errors"]), {"red", "green"})
         hidden = {code: {"public": False} for code in ("blue", "green", "purple", "red")}
         self.assertEqual(self.call("settings_api", self.zones(**hidden), 422)["errors"], {"form": "Guests need at least one zone they can choose."})
-        self.assertEqual(Zone.objects.get(code="red").capacity, 1000)
+        self.assertEqual(Zone.objects.get(code="red").capacity, 1250)

@@ -32,7 +32,7 @@ class Entity(models.TextChoices):
 
 ENTITY_AR = {
     "DMT": "دائرة البلديات والنقل", "ADM": "بلدية مدينة أبوظبي", "DRM": "بلدية منطقة الظفرة",
-    "AAM": "بلدية منطقة العين", "AD Mobility": "أبوظبي للتنقل", "ADREC": "مركز أبوظبي العقاري",
+    "AAM": "بلدية مدينة العين", "AD Mobility": "أبوظبي للتنقل", "ADREC": "مركز أبوظبي العقاري",
 }
 BUS_ENTITIES = {"AAM", "DRM"}
 

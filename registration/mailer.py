@@ -23,7 +23,7 @@ from .card import card_png
 from .models import Delivery, Event, Registration, Zone
 
 log = logging.getLogger(__name__)
-SUBJECT = "Registration Confirmed - Lamatna"
+SUBJECT = "Lamatna registration confirmed | تأكيد تسجيلك في «لمّتنا»"
 RETRY_MINUTES = [1, 5, 15, 60, 180]
 MONTHS_EN = "January February March April May June July August September October November December".split()
 MONTHS_AR = "يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر".split()

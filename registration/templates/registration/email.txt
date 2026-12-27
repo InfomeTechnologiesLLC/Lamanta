@@ -16,11 +16,15 @@ Your registration number is {{ reg.reg_id }} ({{ reg.zone.name_en }}). If you ca
 See you there,
 The Lamatna Team
 
-مرحباً {{ first_name }}،
+مرحبا {{ first_name }}،
 
-يسعدنا دعوتك إلى فعالية لمّتنا يوم {{ day_ar }} ابتداءً من الساعة {{ time_ar }} في {{ event.venue_ar }}.
+يسعدنا تأكيد تسجيلك لحضور «لمّتنا». نلتقي في {{ event.venue_ar }} يوم {{ day_ar }} {{ year }} ابتداءً من الساعة {{ time_ar }}.
 
 رقم التسجيل: {{ reg.reg_id }}
 
-فريق لمّتنا
+صورة بطاقة دخولك مرفقة بهذه الرسالة. احفظها على هاتفك لتكون في متناولك يوم الفعالية.
+
+نتطلّع إلى لقائك.
+
+فريق «لمّتنا»
 {% endif %}{% endautoescape %}

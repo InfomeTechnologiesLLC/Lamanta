@@ -36,9 +36,9 @@ const T = {
     back: 'Back', next: 'Continue', finish: 'Complete registration', yes: 'Yes', no: 'No',
     e_name: 'Enter your full name', e_email: 'Enter a valid work email, like name@' + esc(cfg.domain || 'dmt.gov.ae'), e_domain: 'Use your work email' + (cfg.domain ? ', like name@' + esc(cfg.domain) : ''), e_dup: 'Already registered. Check your inbox for the QR code', e_pick: 'Choose one to continue',
     e_full: 'This zone is now full. Choose another', e_closed: 'Registration is closed', e_net: 'Could not connect. Check your internet and try again', full: 'Full', left: 'Seats left:', sending: 'Sending', checking: 'Checking' },
-  ar: { title: 'التسجيل في الفعالية', date: `${w.day_ar} ${w.year}`, time: `من الساعة ${w.time_ar}`, venue: esc(cfg.venue[1]), start: 'سجّل الآن', q_details: 'أخبرنا من سيحضر', name: 'الاسم الكامل', email: 'البريد الإلكتروني الخاص بالعمل',
-    q_entity: 'الجهة', q_car: 'هل ستستخدم سيارتك الخاصة للوصول لموقع الفعالية؟', q_bus: 'هل تحتاج إلى خدمة نقل بالحافلة؟', bus_note: 'سيتم تخصيص حافلات نقل من وإلى موقع فعالية "لمتنا" في حال توفر عدد كافٍ من الراغبين.',
-    q_zone: 'اختر لون منطقة الجلوس', zone_note: 'سيكون سوار المعصم بلون المنطقة التي تختارها.', done: 'تم التسجيل بنجاح', done_note: 'يرجى توقع استلام رمز QR في رسالة التأكيد عبر البريد الإلكتروني.',
+  ar: { title: 'التسجيل في الفعالية', date: `${w.day_ar} ${w.year}`, time: `من الساعة ${w.time_ar}`, venue: esc(cfg.venue[1]), start: 'سجّل الآن', q_details: 'أدخل بياناتك', name: 'الاسم الكامل', email: 'البريد الإلكتروني الخاص بالعمل',
+    q_entity: 'اختر جهة عملك', q_car: 'هل ستصل إلى موقع الفعالية بسيارتك الخاصة؟', q_bus: 'هل تحتاج إلى خدمة نقل بالحافلة؟', bus_note: 'سيتم تخصيص حافلات نقل من وإلى موقع فعالية "لمتنا" في حال توفر عدد كافٍ من الراغبين.',
+    q_zone: 'اختر منطقة جلوسك', zone_note: 'سيكون سوار معصمك بلون المنطقة التي ستختارها.', done: 'اكتمل التسجيل بنجاح', done_note: 'سنرسل رسالة تأكيد تتضمّن رمز الاستجابة السريعة "QR" إلى عنوان بريدك الإلكتروني المبيّن أدناه.',
     back: 'رجوع', next: 'متابعة', finish: 'إتمام التسجيل', yes: 'نعم', no: 'لا',
     e_name: 'أدخل اسمك الكامل', e_email: 'أدخل بريد عمل صحيحاً', e_domain: 'استخدم بريد العمل', e_dup: 'مسجّل مسبقاً. ابحث عن رمز QR في بريدك', e_pick: 'اختر إجابة للمتابعة',
     e_full: 'اكتملت هذه المنطقة. اختر منطقة أخرى', e_closed: 'التسجيل مغلق', e_net: 'تعذّر الاتصال. تحقق من الإنترنت وحاول مجدداً', full: 'مكتمل', left: 'المقاعد المتبقية:', sending: 'جارٍ الإرسال', checking: 'جارٍ التحقق' } };
