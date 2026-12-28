@@ -108,8 +108,8 @@ def card_png(reg, event, when, qr):
     write(draw, EDGE, 1453, zone.name_en, 46, bold=True, fill=on_zone, align="left", room=mid - EDGE - 20)
     write(draw, WIDTH - EDGE, 1453, zone.name_ar, 46, bold=True, fill=on_zone, align="right", room=mid - EDGE - 20)
 
-    english = (f"{when['day_en']} {when['year']}", f"From {when['time_en']}", event.venue_en)
-    arabic = (f"{when['day_ar']} {when['year']}", f"من الساعة {when['time_ar']}", event.venue_ar)
+    english = (f"{when['day_en']} {when['year']}", f"From {when['time_short']}", event.venue_en)
+    arabic = (f"{when['day_ar']} {when['year']}", f"من الساعة {when['time_short']}", event.venue_ar)
     for i, (en, ar) in enumerate(zip(english, arabic)):
         y = 1570 + i * 54
         write(draw, EDGE, y, en, 34, bold=i == 0, align="left", room=mid - EDGE - 20)

@@ -40,9 +40,11 @@ def when(event):
     """Date and time wording in both languages."""
     d, t = event.date, event.start_time
     clock = f"{t.hour % 12 or 12}:{t.minute:02d}"
+    short = f"{clock.removesuffix(':00')} {'am' if t.hour < 12 else 'pm'}"  # the client wants "9 am" in Arabic text too
     return {"day_en": f"{d.day} {MONTHS_EN[d.month - 1]}", "day_ar": f"{d.day} {MONTHS_AR[d.month - 1]}", "year": d.year,
-            "time_en": f"{clock} {'AM' if t.hour < 12 else 'PM'}", "time_short": f"{clock.removesuffix(':00')} {'am' if t.hour < 12 else 'pm'}",
-            "time_ar": f"{clock} {'صباحاً' if t.hour < 12 else 'مساءً'}"}
+            "time_en": f"{clock} {'AM' if t.hour < 12 else 'PM'}", "time_short": short,
+            "time_ar": f"{clock} {'صباحاً' if t.hour < 12 else 'مساءً'}",
+            "time_short_ar": "\u200e" + short}  # the hidden mark stops right-to-left text showing "am 9"
 
 
 def qr_png(reg):
@@ -203,9 +205,9 @@ def _failed(item, error):
 def reminder_draft(event):
     w = when(event)
     return {"subject": f"Reminder: Lamatna is on {w['day_en']}",
-            "text_en": f"Lamatna is on {w['day_en']} from {w['time_en']} at {event.venue_en}.\n\n"
+            "text_en": f"Lamatna is on {w['day_en']} from {w['time_short']} at {event.venue_en}.\n\n"
                        "Your QR code is below. Please have it ready to be scanned when you arrive.",
-            "text_ar": f"نذكّركم بفعالية لمّتنا يوم {w['day_ar']} ابتداءً من الساعة {w['time_ar']} في {event.venue_ar}.\n\n"
+            "text_ar": f"نذكّركم بفعالية لمّتنا يوم {w['day_ar']} ابتداءً من الساعة {w['time_short_ar']} في {event.venue_ar}.\n\n"
                        "يرجى إبراز رمز QR أدناه لمسحه عند وصولكم."}
 
 

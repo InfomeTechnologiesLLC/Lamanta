@@ -21,7 +21,7 @@ Lamatna Team
 
 مرحبا {{ first_name }}،
 
-يسعدنا تأكيد تسجيلك لحضور «لمّتنا». نلتقي في {{ event.venue_ar }} يوم {{ day_ar }} {{ year }} ابتداءً من الساعة {{ time_ar }}.
+يسعدنا تأكيد تسجيلك لحضور «لمّتنا». نلتقي في {{ event.venue_ar }} يوم {{ day_ar }} {{ year }} ابتداءً من الساعة {{ time_short_ar }}.
 
 رقم التسجيل: {{ reg.reg_id }}
 

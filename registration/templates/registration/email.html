@@ -27,7 +27,7 @@
   {% if not reminder or reminder.text_ar %}<td class="col ar" width="50%" dir="rtl" lang="ar" align="right" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#0b0d0d;font-size:16px;text-align:right;padding:0 0 0 18px;border-left:1px solid #d5dfe0">
     <p style="margin:0 0 12px"><b>مرحبا {{ first_name }}،</b></p>
     {% if reminder %}{% for part in reminder.text_ar.splitlines %}{% if part.strip %}<p style="margin:0 0 12px">{{ part }}</p>
-    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 12px">يسعدنا تأكيد تسجيلك لحضور <b>«لمّتنا»</b>. نلتقي في <b>{{ event.venue_ar }}</b> يوم <b>{{ day_ar }} {{ year }}</b> ابتداءً من الساعة <b>{{ time_ar }}</b>.</p>
+    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 12px">يسعدنا تأكيد تسجيلك لحضور <b>«لمّتنا»</b>. نلتقي في <b>{{ event.venue_ar }}</b> يوم <b>{{ day_ar }} {{ year }}</b> ابتداءً من الساعة <b style="white-space:nowrap">{{ time_short_ar }}</b>.</p>
     <p style="margin:0 0 12px">يرجى إبراز <b>رمز الاستجابة السريعة</b> الظاهر أدناه عند المدخل.</p>{% endif %}
   </td>{% endif %}
   </tr></table></td></tr>

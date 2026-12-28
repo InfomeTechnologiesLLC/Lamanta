@@ -30,13 +30,13 @@ drawArena($('#regMap'));
 
 /* ---------- registration ---------- */
 const T = {
-  en: { title: 'Event registration', date: `${w.day_en} ${w.year}`, time: `From ${w.time_en}`, venue: esc(cfg.venue[0]), start: 'Register now', q_details: 'Enter your details', name: 'Full name', email: 'Work email address',
+  en: { title: 'Event registration', date: `${w.day_en} ${w.year}`, time: `From ${w.time_short}`, venue: esc(cfg.venue[0]), start: 'Register now', q_details: 'Enter your details', name: 'Full name', email: 'Work email address',
     q_entity: 'Entity / Affiliate', q_car: 'Will you arrive at the venue using your own car?', q_bus: 'Do you require a bus service?', bus_note: 'Bus services will be arranged to and from the Lamatna venue, subject to sufficient demand.',
     q_zone: 'Select your seating zone colour', zone_note: 'Your wristband will match this colour.', done: 'Registration complete!', done_note: 'You will receive a confirmation email with QR to the address below.',
     back: 'Back', next: 'Continue', finish: 'Complete registration', yes: 'Yes', no: 'No',
     e_name: 'Enter your full name', e_email: 'Enter a valid work email, like name@' + esc(cfg.domain || 'dmt.gov.ae'), e_domain: 'Use your work email' + (cfg.domain ? ', like name@' + esc(cfg.domain) : ''), e_dup: 'Already registered. Check your inbox for the QR code', e_pick: 'Choose one to continue',
     e_full: 'This zone is now full. Choose another', e_closed: 'Registration is closed', e_net: 'Could not connect. Check your internet and try again', full: 'Full', left: 'Seats left:', sending: 'Sending', checking: 'Checking' },
-  ar: { title: 'التسجيل في الفعالية', date: `${w.day_ar} ${w.year}`, time: `من الساعة ${w.time_ar}`, venue: esc(cfg.venue[1]), start: 'سجّل الآن', q_details: 'أدخل بياناتك', name: 'الاسم الكامل', email: 'البريد الإلكتروني الخاص بالعمل',
+  ar: { title: 'التسجيل في الفعالية', date: `${w.day_ar} ${w.year}`, time: `من الساعة ${w.time_short_ar}`, venue: esc(cfg.venue[1]), start: 'سجّل الآن', q_details: 'أدخل بياناتك', name: 'الاسم الكامل', email: 'البريد الإلكتروني الخاص بالعمل',
     q_entity: 'اختر جهة عملك', q_car: 'هل ستصل إلى موقع الفعالية بسيارتك الخاصة؟', q_bus: 'هل تحتاج إلى خدمة نقل بالحافلة؟', bus_note: 'سيتم تخصيص حافلات نقل من وإلى موقع فعالية "لمتنا" في حال توفر عدد كافٍ من الراغبين.',
     q_zone: 'اختر منطقة جلوسك', zone_note: 'سيكون سوار معصمك بلون المنطقة التي ستختارها.', done: 'اكتمل التسجيل بنجاح', done_note: 'سنرسل رسالة تأكيد تتضمّن رمز الاستجابة السريعة "QR" إلى عنوان بريدك الإلكتروني المبيّن أدناه.',
     back: 'رجوع', next: 'متابعة', finish: 'إتمام التسجيل', yes: 'نعم', no: 'لا',
