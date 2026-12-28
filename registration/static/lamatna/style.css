@@ -45,7 +45,7 @@ h2:focus{outline:none}
 .step.on>*,.step.on .hero-side>*,.zone-form>*{animation:rise .7s .25s cubic-bezier(.2,.8,.2,1) both}
 .step.on>:nth-child(2){animation-delay:.33s}.step.on>:nth-child(3){animation-delay:.41s}.step.on>:nth-child(4){animation-delay:.49s}
 @keyframes rise{from{opacity:0;transform:translateY(26px)}}
-.step h2{font-size:clamp(28px,3.4vw,46px);line-height:1.15;font-weight:700;letter-spacing:-.015em;margin-bottom:28px;text-wrap:balance;max-width:17em}
+.step h2{font-size:clamp(23px,2.1vw,30px);line-height:1.15;font-weight:700;letter-spacing:-.015em;margin-bottom:28px;text-wrap:balance;max-width:17em}
 [lang=ar] .step h2{letter-spacing:0;line-height:1.35}
 .note{color:var(--grey);margin:-14px 0 24px;max-width:36em}
 .note.big{font-size:19px;color:var(--ink)}
@@ -125,7 +125,7 @@ h2:focus{outline:none}
 #register .ar{font-family:Brand,sans-serif}
 .step h2 .en,.step h2 .ar,.note .en,.note .ar{display:block}
 .step h2 .ar{font-size:.95em;line-height:1.35;letter-spacing:0;text-align:right}
-.step h2 .en{font-size:.85em;margin-top:8px}
+.step h2 .en{font-size:.85em;margin-top:4px}
 .step[data-step=details] h2{max-width:520px}
 .step h2{margin-bottom:22px;max-width:600px}
 .note{max-width:600px}

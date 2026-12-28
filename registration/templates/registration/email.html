@@ -9,22 +9,22 @@
   <tr><td style="padding:16px 28px 0">
     <p style="margin:0 0 14px"><b>Dear {{ first_name }},</b></p>
     {% if reminder %}{% for part in reminder.text_en.splitlines %}{% if part.strip %}<p style="margin:0 0 14px">{{ part }}</p>
-    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 14px">We’re excited to invite you to <b>Lamatna</b>, happening on <b>{{ day_en }}</b> from <b>{{ time_en }}</b> onwards at <b>{{ event.venue_en }}</b>.</p>
-    <p style="margin:0">Your <b>QR code</b> is attached below—just have it ready to be scanned when you arrive.</p>{% endif %}
+    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 14px">We are pleased to confirm your attendance at <b>Lamatna</b>, taking place on <b>{{ day_en }}</b> from <b>{{ time_short }}</b> at <b>{{ event.venue_en }}</b>.</p>
+    <p style="margin:0">Your <b>QR code</b> is below. Please have it ready for scanning upon arrival.</p>{% endif %}
   </td></tr>
   <tr><td align="center" style="padding:18px 28px 0"><img src="cid:qr" width="240" height="240" alt="Your QR code. Registration number {{ reg.reg_id }}" style="display:block;border:0"></td></tr>
   <tr><td align="center" style="padding:4px 28px 20px">Registration number<br><b style="font-size:24px;letter-spacing:2px">{{ reg.reg_id }}</b><br>{{ reg.zone.name_en }} &nbsp;<span dir="rtl" lang="ar">{{ reg.zone.name_ar }}</span></td></tr>
   <tr><td style="padding:0 28px 24px">
-    <p style="margin:0 0 14px">Your <b>entry card</b> is attached as a picture. Save it to your phone to have it ready at the entrance.</p>
-    <p style="margin:0 0 14px">We can’t wait to welcome you and share this special day together!</p>
-    <p style="margin:0">See you there,<br><b>The Lamatna Team</b></p>
+    <p style="margin:0 0 14px">Your <b>entry card</b> is attached as an image. Please save it to your phone and have it ready for presentation at the entrance.</p>
+    <p style="margin:0 0 14px">We look forward to seeing you there.</p>
+    <p style="margin:0"><b>Lamatna Team</b></p>
   </td></tr>
   {% if not reminder or reminder.text_ar %}<tr><td dir="rtl" lang="ar" align="right" style="padding:22px 28px 30px;border-top:2px solid #d5dfe0;text-align:right">
     <p style="margin:0 0 14px"><b>مرحبا {{ first_name }}،</b></p>
     {% if reminder %}{% for part in reminder.text_ar.splitlines %}{% if part.strip %}<p style="margin:0 0 14px">{{ part }}</p>
     {% endif %}{% endfor %}{% else %}<p style="margin:0 0 14px">يسعدنا تأكيد تسجيلك لحضور <b>«لمّتنا»</b>. نلتقي في <b>{{ event.venue_ar }}</b> يوم <b>{{ day_ar }} {{ year }}</b> ابتداءً من الساعة <b>{{ time_ar }}</b>.</p>
     <p style="margin:0 0 14px">يرجى إبراز <b>رمز الاستجابة السريعة</b> الظاهر أعلاه عند المدخل.</p>{% endif %}
-    <p style="margin:0 0 14px">صورة <b>بطاقة دخولك</b> مرفقة بهذه الرسالة. احفظها على هاتفك لتكون في متناولك يوم الفعالية.</p>
+    <p style="margin:0 0 14px">صورة <b>بطاقة دخولك</b> مرفقة بهذه الرسالة. احفظها على هاتفك لتكون في متناولك عند الدخول.</p>
     <p style="margin:0 0 14px">نتطلّع إلى لقائك.</p>
     <p style="margin:0"><b>فريق «لمّتنا»</b></p>
   </td></tr>{% endif %}

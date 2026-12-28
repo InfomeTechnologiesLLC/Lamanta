@@ -105,7 +105,7 @@ class ReminderTests(StaffBase):
         self.assertEqual(msg.subject, "See you soon")
         for text in ("Dear Guest", "First &lt;b&gt;line</p>", "Second line", "تذكير", "cid:qr"):
             self.assertIn(text, html)
-        self.assertNotIn("excited to invite", html)
+        self.assertNotIn("pleased to confirm", html)
         self.assertEqual(self.client.get(reverse("reminders_api")).json()["rows"][0]["sent"], 2)
 
     def test_same_click_twice_sends_once(self):

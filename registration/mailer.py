@@ -41,7 +41,8 @@ def when(event):
     d, t = event.date, event.start_time
     clock = f"{t.hour % 12 or 12}:{t.minute:02d}"
     return {"day_en": f"{d.day} {MONTHS_EN[d.month - 1]}", "day_ar": f"{d.day} {MONTHS_AR[d.month - 1]}", "year": d.year,
-            "time_en": f"{clock} {'AM' if t.hour < 12 else 'PM'}", "time_ar": f"{clock} {'صباحاً' if t.hour < 12 else 'مساءً'}"}
+            "time_en": f"{clock} {'AM' if t.hour < 12 else 'PM'}", "time_short": f"{clock.removesuffix(':00')} {'am' if t.hour < 12 else 'pm'}",
+            "time_ar": f"{clock} {'صباحاً' if t.hour < 12 else 'مساءً'}"}
 
 
 def qr_png(reg):

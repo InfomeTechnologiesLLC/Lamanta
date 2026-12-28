@@ -30,9 +30,9 @@ drawArena($('#regMap'));
 
 /* ---------- registration ---------- */
 const T = {
-  en: { title: 'Event registration', date: `${w.day_en} ${w.year}`, time: `From ${w.time_en}`, venue: esc(cfg.venue[0]), start: 'Register now', q_details: 'Tell us who’s coming', name: 'Full name', email: 'Work email address',
+  en: { title: 'Event registration', date: `${w.day_en} ${w.year}`, time: `From ${w.time_en}`, venue: esc(cfg.venue[0]), start: 'Register now', q_details: 'Enter your details', name: 'Full name', email: 'Work email address',
     q_entity: 'Entity / Affiliate', q_car: 'Will you arrive at the venue using your own car?', q_bus: 'Do you require a bus service?', bus_note: 'Bus services will be arranged to and from the Lamatna venue, subject to sufficient demand.',
-    q_zone: 'Select your seating zone colour', zone_note: 'Your wristband will match this colour.', done: 'Registration complete!', done_note: 'Please expect to receive a QR code in your email confirmation.',
+    q_zone: 'Select your seating zone colour', zone_note: 'Your wristband will match this colour.', done: 'Registration complete!', done_note: 'You will receive a confirmation email with QR to the address below.',
     back: 'Back', next: 'Continue', finish: 'Complete registration', yes: 'Yes', no: 'No',
     e_name: 'Enter your full name', e_email: 'Enter a valid work email, like name@' + esc(cfg.domain || 'dmt.gov.ae'), e_domain: 'Use your work email' + (cfg.domain ? ', like name@' + esc(cfg.domain) : ''), e_dup: 'Already registered. Check your inbox for the QR code', e_pick: 'Choose one to continue',
     e_full: 'This zone is now full. Choose another', e_closed: 'Registration is closed', e_net: 'Could not connect. Check your internet and try again', full: 'Full', left: 'Seats left:', sending: 'Sending', checking: 'Checking' },
