@@ -1,0 +1,11 @@
+{% extends "registration/base.html" %}
+{% block title %}No access | Lamatna 2.0{% endblock %}
+{% block theme %}#0b0d0d{% endblock %}
+{% block body %}
+<main class="signin"><form method="post" action="{% url 'logout' %}">{% csrf_token %}
+  <svg class="side-logo" role="img" aria-label="Lamatna 2.0"><use href="#logo"/></svg>
+  <h1>No access to this page</h1>
+  <p>{% if user.is_authenticated %}The account <b>{{ user.username }}</b> can’t open it. Ask an event manager to change its access, or sign in with another account.{% else %}Go back and try again.{% endif %}</p>
+  {% if user.is_authenticated %}<button class="btn mt-3">Sign out</button>{% endif %}
+</form></main>
+{% endblock %}

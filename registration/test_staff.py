@@ -319,3 +319,9 @@ class AccountTests(StaffBase):
         self.change(self.staff, action="role", role="Check-in staff", status=422)
         self.change(self.staff, action="password", password="maple-stone-47")
         self.assertEqual(self.client.get(reverse("accounts_api")).status_code, 200)  # still signed in
+
+    def test_login_without_access_can_sign_out(self):
+        self.client.force_login(User.objects.create_user("nobody", password=self.GOOD))
+        page = self.client.get(reverse("scan"))
+        self.assertContains(page, "nobody", status_code=403)
+        self.assertContains(page, f'action="{reverse("logout")}"', status_code=403)
