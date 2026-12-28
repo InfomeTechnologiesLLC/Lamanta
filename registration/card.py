@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).parent
-WIDTH, HEIGHT, EDGE = 1080, 1830, 70
+WIDTH, HEIGHT, EDGE = 1080, 1740, 70
 INK, GREY = "#0b0d0d", "#5a6668"
 
 # ---------- Arabic ----------
@@ -98,22 +98,20 @@ def card_png(reg, event, when, qr):
 
     code = Image.open(io.BytesIO(qr)).convert("RGB").resize((560, 560), Image.NEAREST)
     image.paste(code, (mid - 280, 590))
-    write(draw, mid, 1165, "أبرز هذا الرمز عند المدخل", 38, bold=True)
-    write(draw, mid, 1215, "Show this code at the entrance", 34, bold=True)
     split = mid + 64  # the English half is longer, so this centres the pair
-    write(draw, split - 24, 1295, "Registration number", 30, fill=GREY, align="right")
-    write(draw, split + 24, 1295, "رقم التسجيل", 32, fill=GREY, align="left")
-    write(draw, mid, 1422, reg.reg_id, 130, bold=True)
+    write(draw, split - 24, 1205, "Registration number", 30, fill=GREY, align="right")
+    write(draw, split + 24, 1205, "رقم التسجيل", 32, fill=GREY, align="left")
+    write(draw, mid, 1332, reg.reg_id, 130, bold=True)
 
     zone, on_zone = reg.zone, INK if reg.zone.dark_text else "white"
-    draw.rectangle([0, 1470, WIDTH, 1585], fill=zone.color)
-    write(draw, EDGE, 1543, zone.name_en, 46, bold=True, fill=on_zone, align="left", room=mid - EDGE - 20)
-    write(draw, WIDTH - EDGE, 1543, zone.name_ar, 46, bold=True, fill=on_zone, align="right", room=mid - EDGE - 20)
+    draw.rectangle([0, 1380, WIDTH, 1495], fill=zone.color)
+    write(draw, EDGE, 1453, zone.name_en, 46, bold=True, fill=on_zone, align="left", room=mid - EDGE - 20)
+    write(draw, WIDTH - EDGE, 1453, zone.name_ar, 46, bold=True, fill=on_zone, align="right", room=mid - EDGE - 20)
 
     english = (f"{when['day_en']} {when['year']}", f"From {when['time_en']}", event.venue_en)
     arabic = (f"{when['day_ar']} {when['year']}", f"من الساعة {when['time_ar']}", event.venue_ar)
     for i, (en, ar) in enumerate(zip(english, arabic)):
-        y = 1660 + i * 54
+        y = 1570 + i * 54
         write(draw, EDGE, y, en, 34, bold=i == 0, align="left", room=mid - EDGE - 20)
         write(draw, WIDTH - EDGE, y, ar, 34, bold=i == 0, align="right", room=mid - EDGE - 20)
     out = io.BytesIO()
