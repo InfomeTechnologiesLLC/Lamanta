@@ -1,33 +1,59 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% if reminder %}{{ reminder.subject }}{% else %}Lamatna registration confirmed | تأكيد تسجيلك في «لمّتنا»{% endif %}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{% if reminder %}{{ reminder.subject }}{% else %}Lamatna registration confirmed | تأكيد تسجيلك في «لمّتنا»{% endif %}</title>
+<style>
+.phone{display:none}
+@media only screen and (max-width:560px){
+  .pad{padding-left:20px!important;padding-right:20px!important}
+  .col{display:block!important;width:auto!important;padding:0!important}
+  .ar{border-left:0!important;border-top:1px solid #d5dfe0!important;margin-top:8px!important;padding-top:16px!important}
+  .side{display:none!important}
+  .phone{display:block!important;max-height:none!important;overflow:visible!important}
+  .pill{width:100%!important}
+}
+</style></head>
 <body style="margin:0;padding:0;background:#e6eff0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6eff0"><tr><td align="center" style="padding:20px 10px">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#0b0d0d">
-  <tr><td><img src="cid:shapes" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>
-  <tr><td style="padding:28px 28px 6px"><img src="cid:logo" width="200" alt="Lamatna 2.0" style="display:block;border:0"></td></tr>
-  <tr><td style="padding:16px 28px 0">
-    <p style="margin:0 0 14px"><b>Dear {{ first_name }},</b></p>
-    {% if reminder %}{% for part in reminder.text_en.splitlines %}{% if part.strip %}<p style="margin:0 0 14px">{{ part }}</p>
-    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 14px">We are pleased to confirm your attendance at <b>Lamatna</b>, taking place on <b>{{ day_en }}</b> from <b>{{ time_short }}</b> at <b>{{ event.venue_en }}</b>.</p>
-    <p style="margin:0">Your <b>QR code</b> is below. Please have it ready for scanning upon arrival.</p>{% endif %}
-  </td></tr>
-  <tr><td align="center" style="padding:18px 28px 0"><img src="cid:qr" width="240" height="240" alt="Your QR code. Registration number {{ reg.reg_id }}" style="display:block;border:0"></td></tr>
-  <tr><td align="center" style="padding:4px 28px 20px">Registration number<br><b style="font-size:24px;letter-spacing:2px">{{ reg.reg_id }}</b><br>{{ reg.zone.name_en }} &nbsp;<span dir="rtl" lang="ar">{{ reg.zone.name_ar }}</span></td></tr>
-  <tr><td style="padding:0 28px 24px">
-    <p style="margin:0 0 14px">Your <b>entry card</b> is attached as an image. Please save it to your phone and have it ready for presentation at the entrance.</p>
-    <p style="margin:0 0 14px">We look forward to seeing you there.</p>
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#ffffff">
+  <tr><td><img src="cid:shapes" width="640" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>
+  <tr><td align="center" style="padding:28px 28px 0"><img src="cid:logo" width="200" alt="Lamatna 2.0" style="display:block;border:0"></td></tr>
+  <tr><td class="pad" style="padding:26px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  <td class="col" width="50%" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#0b0d0d;padding:0 18px 0 0">
+    <p style="margin:0 0 12px"><b>Dear {{ first_name }},</b></p>
+    {% if reminder %}{% for part in reminder.text_en.splitlines %}{% if part.strip %}<p style="margin:0 0 12px">{{ part }}</p>
+    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 12px">We are pleased to confirm your attendance at <b>Lamatna</b>, taking place on <b>{{ day_en }}</b> from <b>{{ time_short }}</b> at <b>{{ event.venue_en }}</b>.</p>
+    <p style="margin:0 0 12px">Your <b>QR code</b> is below. Please have it ready for scanning upon arrival.</p>{% endif %}
+  </td>
+  {% if not reminder or reminder.text_ar %}<td class="col ar" width="50%" dir="rtl" lang="ar" align="right" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#0b0d0d;font-size:16px;text-align:right;padding:0 0 0 18px;border-left:1px solid #d5dfe0">
+    <p style="margin:0 0 12px"><b>مرحبا {{ first_name }}،</b></p>
+    {% if reminder %}{% for part in reminder.text_ar.splitlines %}{% if part.strip %}<p style="margin:0 0 12px">{{ part }}</p>
+    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 12px">يسعدنا تأكيد تسجيلك لحضور <b>«لمّتنا»</b>. نلتقي في <b>{{ event.venue_ar }}</b> يوم <b>{{ day_ar }} {{ year }}</b> ابتداءً من الساعة <b>{{ time_ar }}</b>.</p>
+    <p style="margin:0 0 12px">يرجى إبراز <b>رمز الاستجابة السريعة</b> الظاهر أدناه عند المدخل.</p>{% endif %}
+  </td>{% endif %}
+  </tr></table></td></tr>
+  <tr><td class="pad" style="padding:14px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+    <td class="side" width="165" valign="middle"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="30" valign="top" style="padding-top:2px"><img src="cid:date" width="20" height="20" alt="" style="display:block;border:0"></td><td valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#0b0d0d"><b style="color:#a63439">Date</b><br>{{ day_en }} {{ year }}</td></tr><tr><td colspan="2" height="14" style="font-size:0;line-height:14px">&nbsp;</td></tr><tr><td width="30" valign="top" style="padding-top:2px"><img src="cid:venue" width="20" height="20" alt="" style="display:block;border:0"></td><td valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#0b0d0d"><b style="color:#a63439">Venue</b><br>{{ event.venue_en }}</td></tr></table></td>
+    <td align="center" valign="middle"><img src="cid:qr" width="230" height="230" alt="Your QR code. Registration number {{ reg.reg_id }}" style="display:block;border:0"></td>
+    <td class="side" width="165" valign="middle"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td dir="rtl" lang="ar" align="right" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#0b0d0d;text-align:right;font-size:15px"><b style="color:#a63439">التاريخ</b><br>{{ day_ar }} {{ year }}</td><td align="right" width="30" valign="top" style="padding-top:2px"><img src="cid:date" width="20" height="20" alt="" style="display:block;border:0"></td></tr><tr><td colspan="2" height="14" style="font-size:0;line-height:14px">&nbsp;</td></tr><tr><td dir="rtl" lang="ar" align="right" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#0b0d0d;text-align:right;font-size:15px"><b style="color:#a63439">المكان</b><br>{{ event.venue_ar }}</td><td align="right" width="30" valign="top" style="padding-top:2px"><img src="cid:venue" width="20" height="20" alt="" style="display:block;border:0"></td></tr></table></td>
+  </tr></table></td></tr>
+  <tr><td align="center" class="pad" style="padding:12px 28px 0"><table role="presentation" class="pill" width="340" cellpadding="0" cellspacing="0" style="width:340px;border-radius:12px;border-collapse:separate;padding:7px 0;border:1px solid #9dbdc2"><tr><td width="50%" align="center" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#0b0d0d;padding:3px 4px;white-space:nowrap">Registration number<br><b style="font-size:24px;line-height:1.2;letter-spacing:2px">{{ reg.reg_id }}</b></td><td width="50%" align="center" valign="top" dir="rtl" lang="ar" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#0b0d0d;padding:3px 4px;white-space:nowrap;font-size:15px;border-left:1px solid #9dbdc2">رقم التسجيل<br><b style="font-size:24px;line-height:1.2;letter-spacing:2px">{{ reg.reg_id }}</b></td></tr></table></td></tr>
+  <tr><td align="center" class="pad" style="padding:10px 28px 0"><table role="presentation" class="pill" width="340" cellpadding="0" cellspacing="0" style="width:340px;border-radius:12px;border-collapse:separate;padding:7px 0;background:{{ reg.zone.color }}"><tr><td width="50%" align="center" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:{% if reg.zone.dark_text %}#0b0d0d{% else %}#ffffff{% endif %};padding:3px 4px;white-space:nowrap"><b>{{ reg.zone.name_en }}</b></td><td width="50%" align="center" valign="top" dir="rtl" lang="ar" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:{% if reg.zone.dark_text %}#0b0d0d{% else %}#ffffff{% endif %};padding:3px 4px;white-space:nowrap;font-size:15px;border-left:1px solid {% if reg.zone.dark_text %}#0b0d0d{% else %}#ffffff{% endif %}"><b>{{ reg.zone.name_ar }}</b></td></tr></table></td></tr>
+  <!--[if !mso]><!--><tr><td class="pad" style="padding:0 28px"><div class="phone" style="display:none;max-height:0;overflow:hidden"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr>
+    <td width="50%" valign="top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="30" valign="top" style="padding-top:2px"><img src="cid:date" width="20" height="20" alt="" style="display:block;border:0"></td><td valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#0b0d0d"><b style="color:#a63439">Date</b><br>{{ day_en }} {{ year }}</td></tr><tr><td colspan="2" height="14" style="font-size:0;line-height:14px">&nbsp;</td></tr><tr><td width="30" valign="top" style="padding-top:2px"><img src="cid:venue" width="20" height="20" alt="" style="display:block;border:0"></td><td valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#0b0d0d"><b style="color:#a63439">Venue</b><br>{{ event.venue_en }}</td></tr></table></td><td width="50%" valign="top"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td dir="rtl" lang="ar" align="right" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#0b0d0d;text-align:right;font-size:15px"><b style="color:#a63439">التاريخ</b><br>{{ day_ar }} {{ year }}</td><td align="right" width="30" valign="top" style="padding-top:2px"><img src="cid:date" width="20" height="20" alt="" style="display:block;border:0"></td></tr><tr><td colspan="2" height="14" style="font-size:0;line-height:14px">&nbsp;</td></tr><tr><td dir="rtl" lang="ar" align="right" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4;color:#0b0d0d;text-align:right;font-size:15px"><b style="color:#a63439">المكان</b><br>{{ event.venue_ar }}</td><td align="right" width="30" valign="top" style="padding-top:2px"><img src="cid:venue" width="20" height="20" alt="" style="display:block;border:0"></td></tr></table></td>
+  </tr></table></div></td></tr><!--<![endif]-->
+  <tr><td class="pad" style="padding:28px 28px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  <td class="col" width="50%" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#0b0d0d;padding:0 18px 0 0">
+    <p style="margin:0 0 12px">Your <b>entry card</b> is attached as an image. Please save it to your phone and have it ready for presentation at the entrance.</p>
+    <p style="margin:0 0 12px">We look forward to seeing you there.</p>
     <p style="margin:0"><b>Lamatna Team</b></p>
-  </td></tr>
-  {% if not reminder or reminder.text_ar %}<tr><td dir="rtl" lang="ar" align="right" style="padding:22px 28px 30px;border-top:2px solid #d5dfe0;text-align:right">
-    <p style="margin:0 0 14px"><b>مرحبا {{ first_name }}،</b></p>
-    {% if reminder %}{% for part in reminder.text_ar.splitlines %}{% if part.strip %}<p style="margin:0 0 14px">{{ part }}</p>
-    {% endif %}{% endfor %}{% else %}<p style="margin:0 0 14px">يسعدنا تأكيد تسجيلك لحضور <b>«لمّتنا»</b>. نلتقي في <b>{{ event.venue_ar }}</b> يوم <b>{{ day_ar }} {{ year }}</b> ابتداءً من الساعة <b>{{ time_ar }}</b>.</p>
-    <p style="margin:0 0 14px">يرجى إبراز <b>رمز الاستجابة السريعة</b> الظاهر أعلاه عند المدخل.</p>{% endif %}
-    <p style="margin:0 0 14px">صورة <b>بطاقة دخولك</b> مرفقة بهذه الرسالة. احفظها على هاتفك لتكون في متناولك عند الدخول.</p>
-    <p style="margin:0 0 14px">نتطلّع إلى لقائك.</p>
+  </td>
+  {% if not reminder or reminder.text_ar %}<td class="col ar" width="50%" dir="rtl" lang="ar" align="right" valign="top" style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#0b0d0d;font-size:16px;text-align:right;padding:0 0 0 18px;border-left:1px solid #d5dfe0">
+    <p style="margin:0 0 12px">صورة <b>بطاقة دخولك</b> مرفقة بهذه الرسالة. احفظها على هاتفك لتكون في متناولك عند الدخول.</p>
+    <p style="margin:0 0 12px">نتطلّع إلى لقائك.</p>
     <p style="margin:0"><b>فريق «لمّتنا»</b></p>
-  </td></tr>{% endif %}
+  </td>{% endif %}
+  </tr></table></td></tr>
+  <tr><td height="32" style="font-size:0;line-height:32px">&nbsp;</td></tr>
 </table>
 <img src="{{ pixel }}" width="1" height="1" alt="" style="display:block;border:0">
 </td></tr></table>

@@ -91,7 +91,7 @@ def build(reg, event, connection=None, reminder=None):
     msg.mixed_subtype = "related"  # keeps the pictures inside the message rather than as attachments
     qr = qr_png(reg)
     msg.card = (f"Lamatna-{reg.reg_id}.png", card_png(reg, event, when(event), qr))
-    for cid, data in (("shapes", _file("shapes.png")), ("logo", _file("logo.png")), ("qr", qr)):
+    for cid, data in (("shapes", _file("shapes.png")), ("logo", _file("logo.png")), ("date", _file("date.png")), ("venue", _file("venue.png")), ("qr", qr)):
         part = MIMEImage(data, "png")
         part.add_header("Content-ID", f"<{cid}>")
         part.add_header("Content-Disposition", "inline", filename=f"{cid}.png")
@@ -206,7 +206,7 @@ def reminder_draft(event):
             "text_en": f"Lamatna is on {w['day_en']} from {w['time_en']} at {event.venue_en}.\n\n"
                        "Your QR code is below. Please have it ready to be scanned when you arrive.",
             "text_ar": f"نذكّركم بفعالية لمّتنا يوم {w['day_ar']} ابتداءً من الساعة {w['time_ar']} في {event.venue_ar}.\n\n"
-                       "يرجى إبراز رمز QR أعلاه لمسحه عند وصولكم."}
+                       "يرجى إبراز رمز QR أدناه لمسحه عند وصولكم."}
 
 
 def sample(reminder):
