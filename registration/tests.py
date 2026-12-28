@@ -135,7 +135,7 @@ class EmailTests(Base):
         msg = mail.outbox[0]
         html = msg.alternatives[0][0]
         self.assertEqual((msg.to, msg.subject), (["sara@example.com"], mailer.SUBJECT))
-        for text in (reg.reg_id, "Dear Sara", "28 January", "from <b>9 am</b>", ">\u200e9 am</b>", "pleased to confirm", "28 يناير 2027", "«لمّتنا»", "cid:qr", str(reg.token)):
+        for text in (reg.reg_id, "Dear Sara", "28 January", "from <b>9 AM</b>", ">\u200e9 AM</b>", "pleased to confirm", "28 يناير 2027", "«لمّتنا»", "cid:qr", str(reg.token)):
             self.assertIn(text, html)
         self.assertEqual(html.count(f">{reg.reg_id}<"), 1)  # the number is shown once
         self.assertEqual({a["Content-ID"] for a in msg.attachments}, {"<qr>", "<logo>", "<shapes>", "<date>", "<venue>"})

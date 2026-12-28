@@ -40,11 +40,11 @@ def when(event):
     """Date and time wording in both languages."""
     d, t = event.date, event.start_time
     clock = f"{t.hour % 12 or 12}:{t.minute:02d}"
-    short = f"{clock.removesuffix(':00')} {'am' if t.hour < 12 else 'pm'}"  # the client wants "9 am" in Arabic text too
+    short = f"{clock.removesuffix(':00')} {'AM' if t.hour < 12 else 'PM'}"  # the client wants "9 AM" in Arabic text too
     return {"day_en": f"{d.day} {MONTHS_EN[d.month - 1]}", "day_ar": f"{d.day} {MONTHS_AR[d.month - 1]}", "year": d.year,
             "time_en": f"{clock} {'AM' if t.hour < 12 else 'PM'}", "time_short": short,
             "time_ar": f"{clock} {'صباحاً' if t.hour < 12 else 'مساءً'}",
-            "time_short_ar": "\u200e" + short}  # the hidden mark stops right-to-left text showing "am 9"
+            "time_short_ar": "\u200e" + short}  # the hidden mark stops right-to-left text showing "AM 9"
 
 
 def qr_png(reg):
