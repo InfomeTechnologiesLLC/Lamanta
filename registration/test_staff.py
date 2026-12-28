@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime, time, timedelta
 from unittest import mock
 
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, User
 from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
@@ -251,3 +251,71 @@ class SettingsTests(StaffBase):
         hidden = {code: {"public": False} for code in ("blue", "green", "purple", "red")}
         self.assertEqual(self.call("settings_api", self.zones(**hidden), 422)["errors"], {"form": "Guests need at least one zone they can choose."})
         self.assertEqual(Zone.objects.get(code="red").capacity, 1250)
+
+
+class AccountTests(StaffBase):
+    GOOD = "tulip-river-92"
+
+    def setUp(self):
+        super().setUp()
+        self.staff.groups.add(Group.objects.get(name="Event managers"))
+
+    def add(self, name="desk1", role="Check-in staff", status=200, password=None):
+        return self.call("accounts_api", {"action": "add", "name": name, "password": self.GOOD if password is None else password, "role": role}, status)
+
+    def change(self, user, status=200, **data):
+        return self.call("accounts_api", {"pk": user.pk, **data}, status)
+
+    def test_only_event_managers(self):
+        self.staff.groups.remove(Group.objects.get(name="Event managers"))
+        self.assertEqual(self.client.get(reverse("accounts_api")).status_code, 403)
+        self.add(status=403)
+        self.assertFalse(User.objects.filter(username="desk1").exists())
+
+    def test_new_scanner_login_works_and_opens_only_the_scanner(self):
+        d = self.add()
+        u = User.objects.get(username="desk1")
+        self.assertEqual((u.is_staff, u.is_superuser, [g.name for g in u.groups.all()]), (False, False, ["Check-in staff"]))
+        self.assertIn("desk1", [r["name"] for r in d["rows"]])
+        history = self.client.get(reverse("settings_api")).json()["history"][0]["what"]
+        self.assertEqual(history, "Account desk1 created, Check-in staff")
+        self.client.logout()
+        r = self.client.post(reverse("login"), {"username": "desk1", "password": self.GOOD}, follow=True)
+        self.assertEqual(r.redirect_chain[-1][0], reverse("scan"))
+        self.assertEqual(self.client.get(reverse("portal")).status_code, 403)
+
+    def test_mistakes(self):
+        self.add()
+        self.assertIn("taken", self.add(name="DESK1", status=422)["error"])
+        self.assertIn("username", self.add(name="desk 2", status=422)["error"])
+        self.assertIn("username", self.add(name="", status=422)["error"])
+        self.assertIn("10", self.add(name="desk2", password="short1", status=422)["error"])
+        self.add(name="desk2", role="Superuser", status=422)
+        self.add(name="desk2", role=["Portal staff"], status=422)
+        self.assertFalse(User.objects.filter(username="desk2").exists())
+
+    def test_change_access_password_and_turn_off(self):
+        self.add()
+        u = User.objects.get(username="desk1")
+        self.change(u, action="role", role="Portal staff")
+        self.assertEqual([g.name for g in u.groups.all()], ["Portal staff"])
+        self.change(u, action="password", password="maple-stone-47")
+        u.refresh_from_db()
+        self.assertTrue(u.check_password("maple-stone-47"))
+        self.change(u, action="password", password="123", status=422)
+        self.change(u, action="active", active=False)
+        self.client.logout()
+        self.assertFalse(self.client.login(username="desk1", password="maple-stone-47"))
+
+    def test_admin_accounts_and_own_access_are_protected(self):
+        boss = User.objects.create_superuser("boss", password=self.GOOD)
+        helper = User.objects.create_user("helper", password=self.GOOD, is_staff=True)
+        for user in (boss, helper):
+            for data in ({"action": "password", "password": "maple-stone-47"}, {"action": "active", "active": False}, {"action": "role", "role": "Portal staff"}):
+                self.change(user, status=403, **data)
+            user.refresh_from_db()
+            self.assertTrue(user.is_active and user.check_password(self.GOOD))
+        self.change(self.staff, action="active", active=False, status=422)
+        self.change(self.staff, action="role", role="Check-in staff", status=422)
+        self.change(self.staff, action="password", password="maple-stone-47")
+        self.assertEqual(self.client.get(reverse("accounts_api")).status_code, 200)  # still signed in

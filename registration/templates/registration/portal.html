@@ -14,7 +14,7 @@
     </div>
     <div class="foot-links">
       {% if perms.registration.check_in %}<a href="{% url 'scan' %}">Check-in scanner</a>{% endif %}
-      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin: staff accounts</a>{% endif %}
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out {{ user.username }}</button></form>
     </div>
     <svg id="sideArt" viewBox="0 0 844 844" aria-hidden="true"></svg>
@@ -99,6 +99,8 @@
           <p class="sub">Leave Seats empty for no limit. Staff-only zones, such as VIP, are left off the registration page and the map.</p>
           <p class="err" id="zonesErr" role="alert"></p><button class="btn small">Save zones</button>
         </form></section>
+      <section id="accounts"><div class="acc-top"><div><h3>Staff accounts</h3><p class="sub">Logins for this portal and for the check-in scanner app</p></div><button class="btn small" id="addAccount">Add account</button></div>
+        <div class="scroll"><table class="set-zones"><thead><tr><th>Username</th><th>Can use</th><th>Last sign-in</th><th>Status</th><th></th></tr></thead><tbody id="accountRows"></tbody></table></div></section>
     </div>{% endif %}
   </main>
 </div>

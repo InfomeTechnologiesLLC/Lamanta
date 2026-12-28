@@ -48,7 +48,7 @@ Update later: copy the new files, then `docker compose up -d --build`. Never use
 ## Before opening registration
 
 - In the portal's **Settings**: check the event details (date, time, venue, allowed email domains) and the zones (names, seat limits).
-- Add staff in `/admin/` under **Users**, each in one group: *Event managers* (everything, including Settings), *Portal staff* (portal without Settings) or *Check-in staff* (scanner only). *Staff status* is only for people who need `/admin/`.
+- Add staff in the portal's **Settings** under **Staff accounts** (or in `/admin/` under **Users**), each with one kind of access: *Event managers* (everything, including Settings), *Portal staff* (portal without Settings) or *Check-in staff* (scanner only). *Staff status* is only for people who need `/admin/`.
 - The mail domain needs SPF, DKIM and DMARC records. Send tests to a DMT inbox and to Outlook, and check the QR code shows.
 - Open registration with the button at the top of **Settings**.
 - Back up daily, for example in cron: `0 2 * * * sh /path/to/lamatna/deploy/backup.sh`

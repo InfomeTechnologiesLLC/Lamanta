@@ -267,7 +267,7 @@ async function live() {
 
 /* ---------- settings ---------- */
 let saved;
-async function settings() { const d = await get('settings/'); if (d) drawSettings(d); }
+async function settings() { const [d, a] = await Promise.all([get('settings/'), get('accounts/')]); if (d) drawSettings(d); if (a) drawAccounts(a); }
 function drawSettings(d) {
   saved = d;
   $('#setOpen').className = 'set-open' + (d.open ? ' on' : '');
@@ -287,10 +287,11 @@ function drawSettings(d) {
     <td><input name="capacity" type="number" min="1" max="100000" inputmode="numeric" value="${z.capacity ?? ''}" placeholder="No limit" aria-label="${esc(z.id)} seats"></td><td>${fmt(z.taken)}</td>
     <td><label class="tickline"><input type="checkbox" name="public" ${z.public ? 'checked' : ''}><span class="vh">${esc(z.id)} guests can choose</span></label></td></tr>
     <tr class="row-err" data-err-zone="${z.id}" hidden><td colspan="6"><em class="err"></em></td></tr>`).join('');
-  $('#setLog').innerHTML = d.history.map(h => `<li>${esc(h.what)}<span>${esc(h.who)}, ${h.at}</span></li>`).join('') || '<li class="sub">Nothing changed here yet.</li>';
+  drawLog(d);
   // The rest of the portal uses the new names and colours straight away
   d.zones.forEach(z => { if (Z[z.id]) Object.assign(Z[z.id], { en: z.en, ar: z.ar, priv: !z.public }); });
 }
+function drawLog(d) { $('#setLog').innerHTML = d.history.map(h => `<li>${esc(h.what)}<span>${esc(h.who)}, ${h.at}</span></li>`).join('') || '<li class="sub">Nothing changed here yet.</li>'; }
 async function saveSettings(form, data, errBox, onErrors, message) {
   const b = $('.btn', form); if (b.disabled) return; b.disabled = true; $(errBox).textContent = '';
   const r = await post('settings/', data); b.disabled = false; onErrors(r.data.errors || {});
@@ -309,6 +310,36 @@ if ($('#setEvent')) {
     saveSettings(e.target, { action: 'zones', zones }, '#zonesErr', bad => $$('[data-err-zone]').forEach(t => { const m = bad[t.dataset.errZone] || ''; t.hidden = !m; $('.err', t).textContent = m; }), 'Zones saved');
   };
 }
+
+/* ---------- staff accounts ---------- */
+const ROLE = { 'Check-in staff': 'Scanner only', 'Portal staff': 'Portal and scanner, without Settings', 'Event managers': 'Everything, including Settings and accounts' };
+const roleBox = chosen => `<label class="line">Can use<select class="pick-zone" id="accRole">${Object.entries(ROLE).map(([k, v]) => `<option value="${k}" ${k === chosen ? 'selected' : ''}>${k}: ${v}</option>`).join('')}</select></label>`;
+const passBox = label => `<label class="line">${label}<input id="accPass" maxlength="128" autocomplete="new-password" autocapitalize="none" spellcheck="false"><small class="sub">At least 10 characters. Write it down now: it can’t be shown again.</small></label><button type="button" class="link-btn" id="accMake">Make a password for me</button>`;
+function makePassword() {  // no letters or numbers that look alike, as staff type it on a small keyboard
+  const set = 'abcdefghjkmnpqrstuvwxyz23456789', out = []; while (out.length < 12) { const n = crypto.getRandomValues(new Uint8Array(1))[0]; if (n < 248) out.push(set[n % 31]); }
+  return out.join('').replace(/(.{4})(?=.)/g, '$1-');
+}
+const readyPass = () => { $('#accMake').onclick = () => { $('#accPass').value = makePassword(); $('#accPass').select(); }; };
+async function saveAccount(data, message) {
+  const r = await post('accounts/', data); if (!r.ok) return r.data.error && r.status !== 401 ? r.data.error : why(r);
+  toast(message); drawAccounts(r.data); const d = await get('settings/'); if (d) drawLog(d);
+}
+function drawAccounts(d) {
+  $('#accountRows').innerHTML = d.rows.map(a => `<tr${a.active ? '' : ' class="off"'}><td><b>${esc(a.name)}</b>${a.me ? ' (you)' : ''}</td><td>${a.locked ? 'Admin' : esc(a.role) || 'Nothing yet'}</td><td>${a.last || 'Never'}</td><td>${a.active ? 'On' : 'Off'}</td>
+    <td>${a.locked ? '<span class="sub">Change in Admin</span>' : `<button class="nm" data-acc="password:${a.pk}">New password</button>${a.me ? '' : ` <button class="nm" data-acc="role:${a.pk}">Change access</button> <button class="nm" data-acc="active:${a.pk}">Turn ${a.active ? 'off' : 'on'}</button>`}`}</td></tr>`).join('');
+  $$('[data-acc]').forEach(b => b.onclick = () => {
+    const [action, pk] = b.dataset.acc.split(':'), a = d.rows.find(x => x.pk === +pk), name = esc(a.name);
+    if (action === 'password') { dialog(`New password for ${a.name}`, passBox('New password') + '<p class="sub mt-2">Their old password stops working at once.</p>', 'Save password', () => saveAccount({ action, pk: a.pk, password: $('#accPass').value }, 'Password changed')); readyPass(); }
+    else if (action === 'role') dialog(`What can ${a.name} use?`, roleBox(a.role), 'Save', () => saveAccount({ action, pk: a.pk, role: $('#accRole').value }, 'Access changed'));
+    else dialog(a.active ? `Turn off ${a.name}?` : `Turn on ${a.name}?`, a.active ? `<p><b>${name}</b> is signed out and can’t sign in until you turn the account on again.</p>` : `<p><b>${name}</b> can sign in again with their password.</p>`,
+      a.active ? 'Turn off' : 'Turn on', () => saveAccount({ action, pk: a.pk, active: !a.active }, a.active ? 'Account turned off' : 'Account turned on'));
+  });
+}
+if ($('#addAccount')) $('#addAccount').onclick = () => {
+  dialog('Add account', `<label class="line">Username<input id="accName" maxlength="150" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="desk1"></label>${passBox('Password')}<div class="mt-3">${roleBox('Check-in staff')}</div>`,
+    'Create account', () => saveAccount({ action: 'add', name: $('#accName').value, password: $('#accPass').value, role: $('#accRole').value }, 'Account created'));
+  readyPass();
+};
 
 /* ---------- tabs ---------- */
 const SIDE = { overview: 0, people: 1, reminders: 2, live: 3, settings: 2 }, TABS = { overview, people: refilter, reminders, live, ...($('#setEvent') ? { settings } : {}) };

@@ -421,6 +421,10 @@ h1,h2,h3{font-weight:700}
 .set-zones td{padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:middle;white-space:nowrap}
 .set-zones input:not([type=checkbox]){border:2px solid var(--ink);padding:7px 10px;min-height:42px;width:100%;min-width:120px;border-radius:0;font-size:16px}
 .set-zones input[name=capacity]{min-width:110px;max-width:130px}
+.link-btn{background:none;border:0;padding:6px 0;font-weight:600;text-decoration:underline}.link-btn:hover{color:var(--red)}
+#accounts{margin-top:48px}
+.acc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:12px}.acc-top h3,.acc-top p{margin:0}
+#accountRows td{height:58px}#accountRows .nm{margin-inline-end:16px}#accountRows .off{color:var(--grey)}
 .set-zones .tickline{margin:0}.set-zones .row-err td{border-top:0;padding-top:0}
 @media (max-width:620px){.two{grid-template-columns:1fr}}
 @media(max-width:760px){.tabs button{flex:none;width:auto;white-space:nowrap;padding:10px 14px}}

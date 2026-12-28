@@ -7,10 +7,14 @@ from datetime import date, datetime, time
 
 from django.conf import settings
 from django.contrib.admin.models import LogEntry
+from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.models import Group, User
+from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.contrib.contenttypes.models import ContentType
+from django.core.management import call_command
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import JsonResponse, QueryDict
@@ -21,6 +25,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
 from . import mailer, reports, signup
+from .management.commands.setup_roles import ROLES
 from .models import Delivery, Event, Registration, Reminder, Zone
 from .views import CHECK_IN, PORTAL, SETTINGS, api, body, note, person_json
 
@@ -335,3 +340,88 @@ def settings_api(request):
     if said:
         note(request, [event], "Settings: " + "; ".join(said))
     return JsonResponse(settings_json(event))
+
+
+# ---------- staff accounts ----------
+def _locked(user):
+    """Admin accounts can do more than an event manager, so only /admin/ may change them."""
+    return user.is_superuser or user.is_staff
+
+
+def accounts_json(request):
+    rows = []
+    for u in User.objects.prefetch_related("groups").order_by("-is_active", "username"):
+        mine = {g.name for g in u.groups.all()}
+        rows.append({"pk": u.pk, "name": u.get_username(), "role": next((r for r in ROLES if r in mine), ""), "active": u.is_active,
+                     "me": u.pk == request.user.pk, "locked": _locked(u),
+                     "last": timezone.localtime(u.last_login).strftime("%d %b, %H:%M") if u.last_login else ""})
+    return {"rows": rows, "roles": list(ROLES)}
+
+
+def _password(value, user):
+    """What is wrong with this password, or nothing."""
+    try:
+        validate_password(value, user)
+    except ValidationError as e:
+        return " ".join(e.messages)
+    return ""
+
+
+def _set_role(user, role):
+    if Group.objects.filter(name__in=ROLES).count() < len(ROLES):
+        call_command("setup_roles")
+    user.groups.remove(*Group.objects.filter(name__in=ROLES))
+    user.groups.add(Group.objects.get(name=role))
+
+
+@api(SETTINGS)
+def accounts_api(request):
+    if request.method != "POST":
+        return JsonResponse(accounts_json(request))
+    data = body(request)
+    action, role, password = data.get("action"), data.get("role"), str(data.get("password") or "")
+    if action in ("add", "role") and role not in list(ROLES):
+        return bad(error="Choose what this person can use.")
+    with transaction.atomic():
+        if action == "add":
+            user = User(username=User.normalize_username(str(data.get("name") or "").strip()))
+            try:
+                user.clean_fields(exclude=["password"])
+            except ValidationError:
+                return bad(error="Enter a username with letters, numbers and @ . + - _ only, without spaces.")
+            if User.objects.filter(username__iexact=user.username).exists():
+                return bad(error="That username is already taken.")
+            problem = _password(password, user)
+            if problem:
+                return bad(error=problem)
+            user.set_password(password)
+            user.save()
+            _set_role(user, role)
+            said = f"Account {user.username} created, {role}"
+        else:
+            user = get_object_or_404(User.objects.select_for_update(), pk=data.get("pk") if isinstance(data.get("pk"), int) else 0)
+            me = user.pk == request.user.pk
+            if _locked(user):
+                return bad(403, error="This is an admin account. Change it in Admin.")
+            if me and action in ("role", "active"):
+                return bad(error="You can’t change your own access. Ask another event manager.")
+            if action == "role":
+                _set_role(user, role)
+                said = f"Account {user.username} changed to {role}"
+            elif action == "active":
+                user.is_active = bool(data.get("active"))
+                user.save(update_fields=["is_active"])
+                said = f"Account {user.username} turned {'on' if user.is_active else 'off'}"
+            elif action == "password":
+                problem = _password(password, user)
+                if problem:
+                    return bad(error=problem)
+                user.set_password(password)  # also signs them out everywhere
+                user.save(update_fields=["password"])
+                if me:
+                    update_session_auth_hash(request, user)
+                said = f"New password set for {user.username}"
+            else:
+                return bad(error="Unknown action.")
+        note(request, [Event.current()], "Settings: " + said)
+    return JsonResponse(accounts_json(request))
