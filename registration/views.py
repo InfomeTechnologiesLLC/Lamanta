@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.views import LoginView
 from django.contrib.contenttypes.models import ContentType
 from django.core.cache import cache
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Count
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -158,7 +158,8 @@ def go(request):
 @permission_required(PORTAL, raise_exception=True)
 def portal(request):
     return render(request, "registration/portal.html", {"cfg": {
-        "zones": zone_list(), "entities": Entity.values, "bus": sorted(BUS_ENTITIES), "draft": reminder_draft(Event.current())}})
+        "zones": zone_list(), "entities": Entity.values, "bus": sorted(BUS_ENTITIES), "draft": reminder_draft(Event.current()),
+        "canDelete": request.user.has_perm(SETTINGS)}})
 
 
 @api(PORTAL)
@@ -204,12 +205,26 @@ def note(request, objects, text):
                  object_repr=str(o)[:200], action_flag=CHANGE, change_message=text) for o in objects])
 
 
+def delete_person(request, reg):
+    """For good, so only event managers may. Settings keeps a line about who deleted whom."""
+    if not request.user.has_perm(SETTINGS):
+        return JsonResponse({"error": "not_allowed"}, status=403)
+    with transaction.atomic():
+        note(request, [Event.current()], f"Settings: Guest deleted: {reg.full_name} ({reg.reg_id}, {reg.zone})")
+        # Their history goes too: MySQL may give the same id to someone else later
+        LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(reg), object_id=str(reg.pk)).delete()
+        reg.delete()
+    return JsonResponse({"deleted": True})
+
+
 @api(PORTAL)
 def person_api(request, pk):
     reg = get_object_or_404(Registration.objects.select_related("zone"), pk=pk)
     if request.method == "POST":
         data = body(request)
         action = data.get("action")
+        if action == "delete":
+            return delete_person(request, reg)
         if action == "zone":
             zone = get_object_or_404(Zone, code=data.get("zone"))
             note(request, [reg], f"Zone changed from {reg.zone} to {zone}")

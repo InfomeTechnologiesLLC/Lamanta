@@ -246,12 +246,20 @@ function person(p) {
   <dl><dt>Entity</dt><dd>${esc(p.entity)}</dd><dt>Travel</dt><dd>${TRAVEL[p.travel]}</dd><dt>Email</dt><dd>${mail}</dd><dt>Check-in</dt><dd>${p.arrived ? `${p.arrived}${p.desk ? ', ' + esc(p.desk) : ''}` : 'Not arrived'}</dd></dl>
   ${p.error ? `<p class="alert-line">Mail server said: ${esc(p.error)}</p>` : ''}
   <label>Seating zone<select class="pick-zone">${ZONES.map(z => `<option value="${z.id}" ${z.id === p.zone ? 'selected' : ''}>${esc(z.en)}</option>`).join('')}</select></label>
-  <button class="btn" id="edit">Edit details</button><button class="btn ghost mt-2" data-act="resend">${p.mail === 'none' ? 'Send the email' : 'Send the email again'}</button>${p.arrived ? '<button class="btn ghost mt-2" data-act="undo_checkin">Undo check-in</button>' : ''}
+  <button class="btn" id="edit">Edit details</button><button class="btn ghost mt-2" data-act="resend">${p.mail === 'none' ? 'Send the email' : 'Send the email again'}</button>${p.arrived ? '<button class="btn ghost mt-2" data-act="undo_checkin">Undo check-in</button>' : ''}${cfg.canDelete ? '<button class="link-btn danger mt-3" id="deletePerson">Delete this guest</button>' : ''}
   ${p.history.length ? `<h3>History</h3><ol class="history">${p.history.map(h => `<li>${esc(h.what)}<span>${esc(h.who)}, ${h.at}</span></li>`).join('')}</ol>` : ''}`;
   $('#edit').onclick = () => personForm(p);
+  if ($('#deletePerson')) $('#deletePerson').onclick = () => { panel.hide(); askDelete(p); };
   const act = async (data, message) => { const n = await get(`people/${p.pk}/`, data); if (n) { person(n); toast(message); people(); } };
   $('.pick-zone').onchange = e => act({ action: 'zone', zone: e.target.value }, `Moved to ${Z[e.target.value].en}. Send the email again to update their QR colour.`);
   $$('[data-act]').forEach(b => b.onclick = () => { b.disabled = true; act({ action: b.dataset.act }, b.dataset.act === 'resend' ? 'Email is on its way' : 'Check-in undone'); });
+}
+
+function askDelete(p) {
+  dialog('Delete this guest?', `<p><b>${esc(p.name)}</b> (${p.id})<br>${esc(p.email)}</p><p>Their QR code stops working and their seat is free again. They can register again with the same email.</p>${p.arrived ? '<p class="alert-line">This guest has already checked in.</p>' : ''}<p><b>This can’t be undone.</b></p>`, 'Delete guest', async () => {
+    const r = await post(`people/${p.pk}/`, { action: 'delete' }); if (!r.ok && r.status !== 404) return why(r);
+    toast(`${p.name} deleted`); clearTicks(); people();
+  });
 }
 
 /* ---------- event day ---------- */

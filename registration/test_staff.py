@@ -2,6 +2,7 @@ import uuid
 from datetime import date, datetime, time, timedelta
 from unittest import mock
 
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Group, User
 from django.core import mail
 from django.test import override_settings
@@ -60,6 +61,30 @@ class PersonTests(StaffBase):
         a, b = self.crowd(2)
         form = {"action": "edit", "name": "New Name", "email": a.email, "entity": "DMT", "car": "yes", "zone": "purple"}
         self.assertEqual(self.call("person_api", form, 422, args=[b.pk])["errors"], {"email": "e_dup"})
+
+
+class DeleteTests(StaffBase):
+    def test_event_manager_deletes_for_good(self):
+        r, other = self.crowd(2)
+        reminder = Reminder.objects.create(subject="Hi", text_en="Hi", ref=uuid.uuid4())
+        Delivery.objects.create(reminder=reminder, registration=r)
+        self.call("person_api", {"action": "resend"}, kwargs={"pk": r.pk})
+        manager = User.objects.create_user("boss2", password="x")
+        manager.groups.add(Group.objects.get(name="Event managers"))
+        self.client.force_login(manager)
+        self.assertEqual(self.call("person_api", {"action": "delete"}, kwargs={"pk": r.pk}), {"deleted": True})
+        self.assertEqual(list(Registration.objects.all()), [other])
+        self.assertFalse(Delivery.objects.exists())
+        self.assertFalse(LogEntry.objects.filter(object_id=str(r.pk), content_type__model="registration").exists())
+        log = self.client.get(reverse("settings_api")).json()["history"][0]
+        self.assertEqual((log["what"], log["who"]), (f"Guest deleted: Guest 0 ({r.reg_id}, {r.zone})", "boss2"))
+        self.assertEqual(self.post(reverse("person_api", kwargs={"pk": r.pk}), {"action": "delete"}).status_code, 404)
+
+    def test_portal_staff_cannot(self):
+        r = self.person()
+        self.call("person_api", {"action": "delete"}, 403, kwargs={"pk": r.pk})
+        self.assertTrue(Registration.objects.filter(pk=r.pk).exists())
+        self.assertContains(self.client.get(reverse("portal")), '"canDelete": false')
 
 
 class BulkTests(StaffBase):

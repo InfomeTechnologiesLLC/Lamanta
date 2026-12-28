@@ -7,6 +7,7 @@ Django 5.2, MySQL 8.4 and Bootstrap 5.3, running in Docker.
 | `/` | Guest registration, English and Arabic |
 | `/portal/` | Dashboard, attendees and filters, Excel files, event day |
 | `/scan/` | Check-in on Zebra TC15 or any phone or PC with a scanner |
+| `/portal/#people` | Open a guest to edit, move, resend or (event managers) delete them |
 | `/portal/#settings` | Open or close registration, event details, seat limits |
 | `/admin/` | Staff accounts |
 
