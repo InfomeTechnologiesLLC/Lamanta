@@ -8,6 +8,7 @@
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="overview">Overview</button>
       <button role="tab" data-tab="people">Attendees</button>
+      <button role="tab" data-tab="arrivals">Checked in</button>
       <button role="tab" data-tab="reminders">Reminders</button>
       <button role="tab" data-tab="live">Event day</button>
       {% if perms.registration.manage_event %}<button role="tab" data-tab="settings">Settings</button>{% endif %}
@@ -59,6 +60,17 @@
         <div class="acts"><button class="btn small" data-bulk="remind">Send reminder</button><button class="btn small ghost" data-bulk="resend">Send confirmation again</button>
           <button class="btn small ghost" data-bulk="zone">Change zone</button><button class="btn small ghost" data-bulk="clear">Clear</button></div>
       </div>
+    </div>
+
+    <div class="tab" data-panel="arrivals">
+      <div class="top"><div><h2>Checked in</h2><p class="sub" id="arrFound" role="status"></p></div>
+        <div class="acts"><a class="btn small ghost" id="arrDownload" href="{% url 'arrivals_file' %}">Download this list</a></div></div>
+      <div class="searchrow">
+        <label class="vh" for="arrQ">Search</label><input id="arrQ" type="search" placeholder="Search name, email, number or desk">
+        <label class="vh" for="arrZone">Zone</label><select id="arrZone"></select>
+      </div>
+      <div class="scroll"><table id="arrivals"></table></div>
+      <button class="btn small ghost" id="arrMore" hidden>Show more</button>
     </div>
 
     <div class="tab" data-panel="reminders">

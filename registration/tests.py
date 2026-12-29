@@ -1,7 +1,7 @@
 import io
 import json
 import smtplib
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest import mock
 
 from django.contrib.auth.hashers import make_password
@@ -256,6 +256,30 @@ class PortalTests(Base):
         self.assertEqual([c.value for c in rows[2]][2:6], ["DRM", "No", "Yes", "VIP / VVIP"])
         opens = list(load_workbook(io.BytesIO(self.client.get(reverse("opens_file")).content)).active.values)
         self.assertEqual((len(opens), opens[1][1:3]), (2, ("sara@example.com", "open")))
+
+    def arrivals(self, query=""):
+        return self.client.get(reverse("arrivals_api") + "?" + query).json()
+
+    def test_checked_in_list_shows_only_scanned_guests_newest_first(self):
+        d = self.arrivals()
+        self.assertEqual((d["total"], d["guests"], [r["name"] for r in d["rows"]]), (1, 3, ["Mona None"]))
+        when = datetime(2027, 1, 28, 5, 7, tzinfo=dt_timezone.utc)  # 09:07 in Abu Dhabi
+        Registration.objects.filter(pk=self.c.pk).update(checked_in_at=when, checked_in_desk="Desk 2", checked_in_by=self.desk)
+        Registration.objects.filter(pk=self.b.pk).update(checked_in_at=when + timedelta(minutes=1))
+        rows = self.arrivals()["rows"]
+        self.assertEqual([r["name"] for r in rows], ["Omar Bus", "Mona None"])
+        self.assertEqual({k: rows[1][k] for k in ("time", "day", "desk", "by")}, {"time": "09:07", "day": "28 Jan 2027", "desk": "Desk 2", "by": self.desk.username})
+        for query, names in (("zone=vip", ["Omar Bus"]), ("q=none+mona", ["Mona None"]), ("q=desk+2", ["Mona None"]), ("q=desk+mona", []), ("q=" + self.b.reg_id, ["Omar Bus"]), ("q=nobody", []), ("limit=1", ["Omar Bus"])):
+            self.assertEqual([r["name"] for r in self.arrivals(query)["rows"]], names, query)
+        book = list(load_workbook(io.BytesIO(self.client.get(reverse("arrivals_file") + "?q=mona").content)).active.values)
+        self.assertEqual((len(book), book[1][0], book[1][5], book[1][6]), (2, "Mona None", datetime(2027, 1, 28, 9, 7), "Desk 2"))
+        self.post(reverse("person_api", args=[self.c.pk]), {"action": "undo_checkin"})
+        self.assertEqual([r["name"] for r in self.arrivals()["rows"]], ["Omar Bus"])
+
+    def test_checked_in_list_needs_portal_access(self):
+        self.client.force_login(self.desk)
+        for name in ("arrivals_api", "arrivals_file"):
+            self.assertIn(self.client.get(reverse(name)).status_code, (302, 401, 403), name)
 
     def test_person_actions(self):
         url = reverse("person_api", args=[self.a.pk])

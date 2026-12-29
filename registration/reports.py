@@ -7,6 +7,7 @@ import io
 from collections import Counter
 from datetime import date, datetime, timezone as tz
 
+from django.db.models import Q
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -109,6 +110,20 @@ def live():
                         "time": timezone.localtime(r.checked_in_at).strftime("%H:%M")} for r in latest]}
 
 
+def arrivals(params):
+    """Only guests who were scanned in, newest first. Search covers name, email, registration number and desk."""
+    found = Registration.objects.filter(checked_in_at__isnull=False).select_related("zone", "checked_in_by").order_by("-checked_in_at", "-pk")
+    words = params.get("q", "").split()
+    if words:
+        guest = Q()
+        for word in words:
+            guest &= Q(full_name__icontains=word) | Q(email__icontains=word) | Q(reg_id__icontains=word)
+        found = found.filter(guest | Q(checked_in_desk__icontains=" ".join(words)))  # as a phrase, or "desk 2" finds every number with a 2
+    if params.get("zone"):
+        found = found.filter(zone__code=params["zone"])
+    return found
+
+
 def _workbook(title, headings, widths, rows):
     book = Workbook(write_only=True)
     sheet = book.create_sheet(title)
@@ -145,6 +160,14 @@ def attendees_xlsx(rows):
         [34, 38, 20, 12, 14, 18, 18],
         ([p["name"], p["email"], p["entity"], _yes(p["own_car"]),
           _yes(p["needs_bus"]) if not p["own_car"] and p["entity"] in BUS_ENTITIES else "", names[p["zone"]], p["id"]] for p in rows))
+
+
+def arrivals_xlsx(rows):
+    return _workbook(
+        "Checked in", ["Full name", "Work email address", "Entity / Affiliate", "Seating zone", "Registration ID", "Checked in at", "Desk", "Checked in by"],
+        [34, 38, 20, 18, 18, 20, 18, 18],
+        ([r.full_name, r.email, r.entity, r.zone.name_en.removesuffix(" Zone"), r.reg_id, timezone.localtime(r.checked_in_at).replace(tzinfo=None),
+          r.checked_in_desk, r.checked_in_by.get_username() if r.checked_in_by else ""] for r in rows))
 
 
 def opens_xlsx():

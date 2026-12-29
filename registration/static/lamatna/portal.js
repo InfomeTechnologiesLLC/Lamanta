@@ -231,7 +231,7 @@ async function personForm(p) {
     const r = await post(p ? `people/${p.pk}/` : 'people/add/', data); b.disabled = false; const bad = r.data.errors || {};
     $$('[data-err]', f).forEach(x => x.textContent = ERR[bad[x.dataset.err]] || ''); $('#formErr').textContent = r.ok || r.data.errors ? '' : why(r);
     if (!r.ok) { const first = $$('[data-err]', f).find(x => x.textContent); if (first) $('input,select', first.parentNode).focus(); return; }
-    person(r.data); toast(p ? 'Changes saved' : `${r.data.name} added`); people();
+    person(r.data); toast(p ? 'Changes saved' : `${r.data.name} added`); reload();
   };
 }
 $('#addPerson').onclick = () => personForm(null);
@@ -250,7 +250,7 @@ function person(p) {
   ${p.history.length ? `<h3>History</h3><ol class="history">${p.history.map(h => `<li>${esc(h.what)}<span>${esc(h.who)}, ${h.at}</span></li>`).join('')}</ol>` : ''}`;
   $('#edit').onclick = () => personForm(p);
   if ($('#deletePerson')) $('#deletePerson').onclick = () => { panel.hide(); askDelete(p); };
-  const act = async (data, message) => { const n = await get(`people/${p.pk}/`, data); if (n) { person(n); toast(message); people(); } };
+  const act = async (data, message) => { const n = await get(`people/${p.pk}/`, data); if (n) { person(n); toast(message); reload(); } };
   $('.pick-zone').onchange = e => act({ action: 'zone', zone: e.target.value }, `Moved to ${Z[e.target.value].en}. Send the email again to update their QR colour.`);
   $$('[data-act]').forEach(b => b.onclick = () => { b.disabled = true; act({ action: b.dataset.act }, b.dataset.act === 'resend' ? 'Email is on its way' : 'Check-in undone'); });
 }
@@ -258,12 +258,30 @@ function person(p) {
 function askDelete(p) {
   dialog('Delete this guest?', `<p><b>${esc(p.name)}</b> (${p.id})<br>${esc(p.email)}</p><p>Their QR code stops working and their seat is free again. They can register again with the same email.</p>${p.arrived ? '<p class="alert-line">This guest has already checked in.</p>' : ''}<p><b>This can’t be undone.</b></p>`, 'Delete guest', async () => {
     const r = await post(`people/${p.pk}/`, { action: 'delete' }); if (!r.ok && r.status !== 404) return why(r);
-    toast(`${p.name} deleted`); clearTicks(); people();
+    toast(`${p.name} deleted`); clearTicks(); reload();
   });
 }
 
+/* ---------- checked in ---------- */
+let poll, arrLimit = 50, arrTurn = 0, arrDrawn = '';
+const reload = () => tab === 'arrivals' ? arrivals() : people();
+$('#arrZone').innerHTML = `<option value="">All zones</option>${ZONES.map(z => `<option value="${z.id}">${esc(z.en)}</option>`).join('')}`;
+async function arrivals() {
+  clearTimeout(poll); const turn = ++arrTurn, p = new URLSearchParams(), q = $('#arrQ').value.trim(), zone = $('#arrZone').value;
+  if (q) p.set('q', q); if (zone) p.set('zone', zone);
+  $('#arrDownload').href = '/portal/checked-in.xlsx?' + p; p.set('limit', arrLimit);
+  const d = await get('arrivals/?' + p); if (tab !== 'arrivals' || turn !== arrTurn) return;
+  poll = setTimeout(arrivals, 5000); if (!d) return;
+  $('#arrFound').textContent = q || zone ? `${fmt(d.found)} of ${fmt(d.total)} checked in` : `${fmt(d.total)} of ${fmt(d.guests)} guests checked in`; $('#arrMore').hidden = d.found <= d.rows.length;
+  const html = `<thead><tr><th>Name</th><th>Checked in at</th><th>Desk</th><th>Zone</th><th>Entity</th><th>Work email</th></tr></thead><tbody>${d.rows.map(r => `<tr data-pk="${r.pk}"><td><button class="nm">${esc(r.name)}</button><br><small>${r.id}</small></td><td><b>${r.time}</b><br><small>${r.day}</small></td><td>${esc(r.desk) || '–'}${r.by ? `<br><small>${esc(r.by)}</small>` : ''}</td><td style="--z:${Z[r.zone].hex}"><i class="dot"></i>${esc(Z[r.zone].en)}</td><td>${esc(r.entity)}</td><td>${esc(r.email)}</td></tr>`).join('') || `<tr class="none"><td colspan="6">${d.total ? 'No checked-in guest matches this search.' : 'No one has checked in yet. Guests appear here as soon as they are scanned.'}</td></tr>`}</tbody>`;
+  if (html !== arrDrawn) $('#arrivals').innerHTML = arrDrawn = html;  // unchanged rows stay put, so a click or the keyboard focus isn't lost
+}
+let arrTyping; $('#arrQ').addEventListener('input', () => { clearTimeout(arrTyping); arrTyping = setTimeout(() => { arrLimit = 50; arrivals(); }, 220); });
+$('#arrZone').onchange = () => { arrLimit = 50; arrivals(); };
+$('#arrMore').onclick = () => { arrLimit += 200; arrivals(); };
+$('#arrivals').onclick = e => { const tr = e.target.closest('[data-pk]'); if (tr) openPerson(tr.dataset.pk); };
+
 /* ---------- event day ---------- */
-let poll;
 async function live() {
   clearTimeout(poll); const d = await get('live/'); if (tab !== 'live') return; poll = setTimeout(live, 3000); if (!d) return;
   const at = z => d.zones[z.id] || { total: 0, arrived: 0 };
@@ -350,7 +368,7 @@ if ($('#addAccount')) $('#addAccount').onclick = () => {
 };
 
 /* ---------- tabs ---------- */
-const SIDE = { overview: 0, people: 1, reminders: 2, live: 3, settings: 2 }, TABS = { overview, people: refilter, reminders, live, ...($('#setEvent') ? { settings } : {}) };
+const SIDE = { overview: 0, people: 1, arrivals: 3, reminders: 2, live: 3, settings: 2 }, TABS = { overview, people: refilter, arrivals, reminders, live, ...($('#setEvent') ? { settings } : {}) };
 $('#sideArt').innerHTML = shapes(true); $$('#sideArt [fill="#000"]').forEach(e => e.setAttribute('fill', '#fff'));
 let tab;
 function show(t, view) {

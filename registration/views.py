@@ -172,14 +172,29 @@ def live_api(request):
     return JsonResponse(reports.live())
 
 
+def page_size(request, usual, most):
+    try:
+        return min(max(int(request.GET.get("limit", usual)), 1), most)
+    except ValueError:
+        return usual
+
+
+@api(PORTAL)
+def arrivals_api(request):
+    found = reports.arrivals(request.GET)
+    return JsonResponse({
+        "total": Registration.objects.filter(checked_in_at__isnull=False).count(), "found": found.count(), "guests": Registration.objects.count(),
+        "rows": [{"pk": r.pk, "id": r.reg_id, "name": r.full_name, "email": r.email, "entity": r.entity, "zone": r.zone.code,
+                  "time": timezone.localtime(r.checked_in_at).strftime("%H:%M"), "day": timezone.localtime(r.checked_in_at).strftime("%d %b %Y").lstrip("0"),
+                  "desk": r.checked_in_desk, "by": r.checked_in_by.get_username() if r.checked_in_by else ""}
+                 for r in found[:page_size(request, 50, 5000)]]})
+
+
 @api(PORTAL)
 def people_api(request):
     rows = reports.people()
     found, counts = reports.filtered(request.GET, rows)
-    try:
-        limit = min(max(int(request.GET.get("limit", 25)), 1), 500)
-    except ValueError:
-        limit = 25
+    limit = page_size(request, 25, 500)
     return JsonResponse({"total": len(rows), "found": len(found), "counts": counts, "rows": [
         {k: p[k] for k in ("pk", "id", "name", "email", "entity", "travel", "zone", "mail", "arrival")}
         | {"day": p["day"].strftime("%d %b %Y").lstrip("0")} for p in found[:limit]]})
@@ -262,6 +277,11 @@ def download(data, name):
 @api(PORTAL)
 def attendees_file(request):
     return download(reports.attendees_xlsx(reports.filtered(request.GET)[0]), "attendees")
+
+
+@api(PORTAL)
+def arrivals_file(request):
+    return download(reports.arrivals_xlsx(reports.arrivals(request.GET)), "checked-in")
 
 
 @api(PORTAL)
